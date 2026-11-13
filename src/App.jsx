@@ -279,11 +279,12 @@ import { SURFACE, BRAND, SEMANTIC, FIELD } from "./design-system.js";
 import { IconHome, IconShield, IconTrophy, IconMarket, IconMore, IconAdmin, IconChevronRight, IconArchive, IconRefresh, IconPlus, IconEdit, IconTrash, IconClose, IconSearch, IconBack } from "./components/ui/Icons.jsx";
 import { ProgressBar } from "./components/ui/ProgressBar.jsx";
 import { HeroSurface } from "./components/ui/Surface.jsx";
-import { supabase, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getObiettivi, subscribeObiettivi, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, calcolaStatoNotificaOfferta, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
+import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getObiettivi, subscribeObiettivi, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, calcolaStatoNotificaOfferta, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
   getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, applicaQuoteAutomatiche, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaTop5Aggiornamenti, calcolaAnteprimaAggiornamentoQuote, applicaAggiornamentoQuote, applicaTop5Rialzo, applicaTop5Ribasso, isFinestraRibasso, getAggiornamenti, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
   // Nuove funzioni mercato
   getListone, importListoneDaExcel, aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento, getStoricoQuotazioni, getConflittiListone,
-  getBonusTrattativa, getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, getLabelBonus,
+  getBonusTrattativa, getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, verificaRiscattiCondizionati, getLabelBonus,
+  getAnteprimaPianoIscrizione, salvaPianoIscrizione, applicaPianoIscrizione, getPianiIscrizione, getRicompreDisponibili, esercitaRicompra, getProssimaAperturaMercato,
   getNotizie, insertNotizia, updateNotizia, deleteNotizia, togglePinnata, toggleReaction, uploadNotiziaImmagine, subscribeNotizie,
   getCommenti, insertCommento, updateCommento, deleteCommento, subscribeCommenti,
   calcolaStatoTrattativaMercato, applicaPenalitaRitardoAuto,
@@ -1275,6 +1276,18 @@ function CalcolatoreGiornata({ profile, teams, navigate }) {
     totale = parseFloat((perdite + guadagni).toFixed(2));
   }
 
+  // Riforma dal 13/11/2026: la parte fissa si somma al 60% del netto
+  // PRECEDENTE, già comprensivo di bonus/malus. Non modifica i movimenti
+  // storici. Gli investimenti restano fuori, perché accreditati separatamente.
+  const totalePreRiforma = totale;
+  const riformaGuadagniAttiva = isRiformaEconomicaAttiva();
+  if (riformaGuadagniAttiva) {
+    totale = calcolaGuadagnoGiornataRiformato(totalePreRiforma);
+    // Non aggirare la penalità già esistente: senza formazione, nessun
+    // guadagno positivo è consentito anche quando la parte fissa è +0,5M.
+    if (!formazione) totale = Math.min(0, totale);
+  }
+
   const color = totale >= 0 ? "#10b981" : "#ef4444";
   const canSalva = Boolean(mySquadra && giornata && risultato && golSegnati !== "" && golSubiti !== "" && moduloGiornata);
 
@@ -1485,6 +1498,16 @@ function CalcolatoreGiornata({ profile, teams, navigate }) {
             <VoceCalcolo label={`Risultato${rivale ? " (vs rivale)" : ""}`} valore={guadagnoRisultato} />
             <VoceCalcolo label="Costi/bonus giocatori" valore={costoGiocatori} />
             {!formazione && <div style={{ fontSize: 11, color: "#f59e0b", padding: "4px 0" }}>⚠️ Senza formazione: perdite ×2, guadagni 0</div>}
+            {riformaGuadagniAttiva && (
+              <div style={{ fontSize: 11, color: "#a5b4fc", padding: "6px 0", borderTop: "1px solid #ffffff12" }}>
+                <div style={{ fontWeight: 700, marginBottom: 5 }}>Nuova formula · attiva dal 13/11/2026</div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span>Netto originario (bonus e malus inclusi)</span><b>{totalePreRiforma >= 0 ? "+" : ""}{totalePreRiforma.toFixed(2)}M</b></div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 3 }}><span>60% del netto</span><b>{(totalePreRiforma * 0.60).toFixed(2)}M</b></div>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 3 }}><span>Quota fissa</span><b>+0,50M</b></div>
+                {!formazione && <div style={{ color: "#fbbf24", marginTop: 6 }}>Penalità formazione non schierata: nessun accredito positivo.</div>}
+                <div style={{ color: "#888", marginTop: 5 }}>Gli eventuali bonus degli investimenti vengono accreditati a parte.</div>
+              </div>
+            )}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8, paddingTop: 8, borderTop: "1px solid #ffffff12" }}>
               <span style={{ fontSize: 13, fontWeight: 700, color: "#ccc" }}>TOTALE GIORNATA {giornata || "—"}</span>
               <span style={{ fontSize: 22, fontWeight: 900, color, fontFamily: "'Bebas Neue',sans-serif" }}>
@@ -3713,7 +3736,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                     {p.cedibile_stato&&<CedibileBadge stato={p.cedibile_stato} compact />}
                     {!fuori&&p.anni>0&&p.anni<=21&&<U21Badge compact />}
                     {!fuori&&p.anni>=31&&<Over31Badge compact />}
-                    {p.in_prestito&&<span title={`Prestito${p.squadra_originale ? ` da ${p.squadra_originale}` : ""}${p.scadenza_prestito ? ` · scad. ${p.scadenza_prestito}` : ""}`} style={{ marginLeft:4,fontSize:9,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
+                    {p.in_prestito&&<span title={`Prestito${p.squadra_originale ? ` da ${p.squadra_originale}` : ""}${p.scadenza_prestito ? ` · scad. ${p.scadenza_prestito}` : ""}`} style={{ marginLeft:4,fontSize:9,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_condizionato' ? 'PREST. COND.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
                     {!p.in_vivaio&&p.anni>0&&p.anni<=23&&Number(p.quot_reale ?? p.quot ?? 0)<=3&&(p.partite||0)===0&&vivaio.length<maxVivaio&&<span title="Eleggibile vivaio" style={{ marginLeft:4,fontSize:11 }}>🌱</span>}
                   </td>
                   <td style={{ padding:"7px 8px",color:"#666",fontSize:11 }}>{p.squadra_serie_a||"—"}</td>
@@ -3786,7 +3809,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                           {p.cedibile_stato&&<CedibileBadge stato={p.cedibile_stato} compact />}
                           {!fuori&&p.anni>0&&p.anni<=21&&<U21Badge compact />}
                           {!fuori&&p.anni>=31&&<Over31Badge compact />}
-                          {p.in_prestito&&<span style={{ marginLeft:4,fontSize:8,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
+                          {p.in_prestito&&<span style={{ marginLeft:4,fontSize:8,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_condizionato' ? 'PREST. COND.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
                           {!p.in_vivaio&&p.anni>0&&p.anni<=23&&Number(p.quot_reale ?? p.quot ?? 0)<=3&&(p.partite||0)===0&&vivaio.length<maxVivaio&&<span title="Eleggibile vivaio" style={{ marginLeft:4,fontSize:10 }}>🌱</span>}
                         </div>
                         <div style={{ fontSize:10.5,color:"#888",marginTop:1 }}>
@@ -3935,7 +3958,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                     style={{ padding:"9px",borderRadius:9,border:"1px solid #f97316aa",background:"#f9731618",color:"#f97316",fontSize:12,fontWeight:700,cursor:saving?"wait":"pointer" }}>
                     {saving ? "⏳ Attendere..." : `↩ Rimanda a ${popup.player.squadra_originale} (paga ${parseFloat((Number(popup.player.quot_reale ?? popup.player.quot)*0.25).toFixed(2))}M — 25%Q reale)`}
                   </button>
-                  {(popup.player.prestito_tipo==='prestito_diritto' || popup.player.prestito_tipo==='prestito_obbligo') && (() => {
+                  {(['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(popup.player.prestito_tipo)) && (() => {
                     // Riscattabile solo da 6 mesi prima della scadenza naturale
                     // (l'altra finestra di mercato standard, 01/06 o 01/01).
                     const scad = popup.player.scadenza_prestito ? new Date(`${popup.player.scadenza_prestito}T00:00:00`) : null;
@@ -4015,6 +4038,11 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                   <div style={{ fontSize:10,color:"#555",marginTop:3 }}>{preview.dettaglio}</div>
                 </div>
               )}
+              {tipoSvincolo && <div style={{ padding:"8px 10px",borderRadius:8,background:"#f59e0b0b",border:"1px solid #f59e0b25",fontSize:10,color:"#a3a3a3",lineHeight:1.5 }}>
+                <b style={{ color:"#f59e0b" }}>Clausole prima rivendita:</b> {['straordinario','straordinario_u21'].includes(tipoSvincolo)
+                  ? estero ? 'Se attive, il precedente cedente riceve una percentuale dell’incasso complessivo, pagata dalla lega. Nessuna trattenuta per te.' : 'Se attive, la percentuale è pagata da questa squadra e riduce l’incasso netto. La cifra mostrata sopra è prima di tale eventuale pagamento.'
+                  : 'Un eventuale diritto alla percentuale sulla prima rivendita decade senza pagamento.'}
+              </div>}
               {validazioni.map((v,i)=><div key={i} style={{ fontSize:11,color:v.tipo==='error'?"#ef4444":"#f59e0b" }}>{v.tipo==='error'?"⛔":"⚠️"} {v.testo}</div>)}
               <button onClick={confermaVincolo} disabled={!canConf||saving}
                 style={{ padding:"9px",borderRadius:9,border:"none",background:saving?"#5a1414":canConf?"#ef4444":"#333",color:canConf?"#fff":"#555",fontSize:12,fontWeight:700,cursor:saving?"wait":canConf?"pointer":"not-allowed" }}>
@@ -4168,7 +4196,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
             <div key={p.id} style={{ background:"#ffffff08",border:"1px solid #ffffff10",borderRadius:10,marginBottom:6,overflow:"hidden" }}>
               <div onClick={()=>setPrestitoCedutoAperto(v=>v===p.id?null:p.id)} style={{ display:"flex",alignItems:"center",gap:10,padding:"9px 12px",cursor:"pointer" }}>
                 <div style={{ flex:1 }}>
-                  <div style={{ fontSize:12,fontWeight:700,color:"#e0e0e0" }}>{p.nome} <span style={{ fontSize:9,fontWeight:800,color:"#a5b4fc",background:"#6366f122",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",marginLeft:4 }}>{p.prestito_tipo==='prestito_obbligo'?'OBBLIGO':p.prestito_tipo==='prestito_secco'?'SECCO':'DIRITTO'}</span></div>
+                  <div style={{ fontSize:12,fontWeight:700,color:"#e0e0e0" }}>{p.nome} <span style={{ fontSize:9,fontWeight:800,color:"#a5b4fc",background:"#6366f122",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",marginLeft:4 }}>{p.prestito_tipo==='prestito_obbligo'?'OBBLIGO':p.prestito_tipo==='prestito_condizionato'?'CONDIZ.':p.prestito_tipo==='prestito_secco'?'SECCO':'DIRITTO'}</span></div>
                   <div style={{ fontSize:10,color:"#666" }}>a {p.squadra} · scad. {p.scadenza_prestito||"—"}</div>
                 </div>
                 <span style={{ fontSize:11,color:"#555" }}>{prestitoCedutoAperto===p.id?"▲":"▼"}</span>
@@ -4325,7 +4353,7 @@ function ClausoleTab({ team, isAdmin }) {
           <div style={{ fontSize: 11, fontWeight: 700, color: "#ef4444", letterSpacing: "0.08em", marginBottom: 12 }}>⏰ PRESTITI SCADUTI — DA GESTIRE</div>
           {prestitiScaduti.map(item => {
             const { player, tipo, prezzo } = item;
-            const isObl = tipo === 'prestito_obbligo';
+            const isObl = tipo === 'prestito_obbligo' || (tipo === 'prestito_condizionato' && item.condizioneRaggiunta);
             return (
               <div key={player.id} style={{ background: "#ffffff06", borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
@@ -4986,6 +5014,10 @@ function getMeseCorrenteRangeClient() {
 // Fasce tassa settimanale (art. 7.1) — stesse soglie già usate da calcolaTassa
 // in supabase.js, qui solo per la visualizzazione "vedi tutte le fasce".
 const TASSA_FASCE = [
+  { r: "0–20M", p: "1%" }, { r: "20–40M", p: "3%" }, { r: "40–60M", p: "5%" },
+  { r: "60–80M", p: "8%" }, { r: "80–100M", p: "12%" }, { r: ">100M", p: "15%" },
+];
+const TASSA_FASCE_STORICHE = [
   { r: "1–20M", p: "1%" }, { r: "21–40M", p: "2%" }, { r: "41–60M", p: "3%" },
   { r: "61–80M", p: "5%" }, { r: "81–100M", p: "8%" }, { r: ">100M", p: "10%" },
 ];
@@ -5231,6 +5263,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 
   const bilancio = team.bilancio;
   const tassa = calcolaTassa(bilancio, _modalitaTassazione);
+  const fasceTassaVisibili = tassa.marginale ? TASSA_FASCE : TASSA_FASCE_STORICHE;
   const tasseAttive = isTassaAttiva();
   const fasciaNeg = getFasciaBilancioNeg(bilancio);
   // team qui è l'oggetto normalizzato (camelCase) da getSquadre(): il vecchio
@@ -5330,7 +5363,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
             <div style={{ textAlign: "right" }}>
               <div style={{ fontSize: 9, color: "#555", letterSpacing: "0.06em" }}>TASSA LUNEDÌ</div>
               <div style={{ fontSize: 18, fontWeight: 900, color: "#f59e0b", fontFamily: "'Bebas Neue',sans-serif" }}>−{tassa.importo}M</div>
-              <div style={{ fontSize: 9, color: "#555" }}>{tassa.perc}%</div>
+              <div style={{ fontSize: 9, color: "#555" }}>{tassa.marginale ? `max ${tassa.perc}% marg.` : `${tassa.perc}%`}</div>
             </div>
           )}
         </div>
@@ -5408,21 +5441,23 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
       {/* ── 2. TASSA SETTIMANALE (art. 7.1) ── */}
       <div style={{ background: "#ffffff06", border: "1.5px solid #ffffff12", borderRadius: 14, padding: 16 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: "#888", letterSpacing: "0.08em", marginBottom: 12 }}>📊 TASSA SETTIMANALE (art. 7.1)</div>
+        {tassa.marginale && <div style={{ fontSize: 11, color: "#a5b4fc", background: "#6366f110", border: "1px solid #6366f122", borderRadius: 8, padding: "8px 10px", marginBottom: 12 }}>✓ Nuovi scaglioni marginali attivi dal 13/11/2026: ogni aliquota si applica solo alla porzione di bilancio della fascia.</div>}
         {bilancio <= 0 ? (
           <div style={{ fontSize: 12, color: "#555" }}>Bilancio negativo — nessuna tassa applicabile</div>
         ) : (
           <>
-            {tassa.flat && <div style={{ fontSize: 11, color: "#818cf8", marginBottom: 8 }}>📌 Periodo giu–ago: tassazione flat 1% per tutti (art. 7.1.2)</div>}
+            {tassa.flat && <div style={{ fontSize: 11, color: "#818cf8", marginBottom: 8 }}>📌 Modalità flat: 1% sull'intero saldo (automatica in giugno–agosto o attivata dall'admin).</div>}
             {!tassa.flat && (
               <div style={{ fontSize: 11, color: "#888", marginBottom: 12 }}>
-                Fascia attuale: <b style={{ color: "#f59e0b" }}>{TASSA_FASCE.find(f => f.p === `${tassa.perc}%`)?.r || "—"} · {tassa.perc}%</b>
+                {tassa.marginale ? "Aliquota marginale massima" : "Fascia attuale"}: <b style={{ color: "#f59e0b" }}>{fasceTassaVisibili.find(f => f.p === `${tassa.perc}%`)?.r || "—"} · {tassa.perc}%</b>
+                {tassa.marginale && <span> · effettiva {tassa.aliquotaEffettiva}%</span>}
                 {" "}
                 <span onClick={() => setShowFasceTassa(v => !v)} style={{ color: "#6366f1", cursor: "pointer", fontSize: 10 }}>{showFasceTassa ? "nascondi fasce" : "vedi tutte le fasce"}</span>
               </div>
             )}
             {showFasceTassa && !tassa.flat && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
-                {TASSA_FASCE.map(f => {
+                {fasceTassaVisibili.map(f => {
                   const active = f.p === `${tassa.perc}%`;
                   return (
                     <div key={f.r} style={{ textAlign: "center", background: active ? "#f59e0b18" : "#ffffff06", border: `1px solid ${active ? "#f59e0b44" : "#ffffff10"}`, borderRadius: 8, padding: "6px 4px" }}>
@@ -5433,9 +5468,23 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
                 })}
               </div>
             )}
+            {showFasceTassa && tassa.marginale && Array.isArray(tassa.dettagli) && (
+              <div style={{ background: "#ffffff05", border: "1px solid #ffffff12", borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
+                <div style={{ fontSize: 10, fontWeight: 800, color: "#aaa", marginBottom: 7 }}>COME SI CALCOLA LA TUA TASSA</div>
+                {tassa.dettagli.map((f, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "5px 0", borderBottom: "1px solid #ffffff08", fontSize: 11 }}>
+                    <span style={{ color: "#888" }}>{f.da}–{f.a}M · {f.perc}% su {f.base.toFixed(2)}M</span>
+                    <span style={{ fontWeight: 700, color: "#ddd" }}>{f.importo.toFixed(2)}M</span>
+                  </div>
+                ))}
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 12, fontWeight: 800, color: "#f59e0b" }}>
+                  <span>Totale · aliquota media {tassa.aliquotaEffettiva}%</span><span>{tassa.importo.toFixed(2)}M</span>
+                </div>
+              </div>
+            )}
             <div style={{ background: "#f59e0b10", borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <span style={{ fontSize: 12, color: "#888" }}>Tassa prossima domenica</span>
-              <span style={{ fontSize: 18, fontWeight: 900, color: "#f59e0b", fontFamily: "'Bebas Neue',sans-serif" }}>−{tassa.importo}M <span style={{ fontSize: 12 }}>({tassa.perc}%)</span></span>
+              <span style={{ fontSize: 18, fontWeight: 900, color: "#f59e0b", fontFamily: "'Bebas Neue',sans-serif" }}>−{tassa.importo}M <span style={{ fontSize: 12 }}>({tassa.marginale ? `marg. fino al ${tassa.perc}%` : `${tassa.perc}%`})</span></span>
             </div>
             {isAdmin && (() => {
               const domenicaKey = getDomenicaCorrente();
@@ -6118,7 +6167,7 @@ function AltroTab({ team, isAdmin, mySquadra, clubIdentity, onRefreshIdentity })
         // Diritto/obbligo di riscatto: valore (t.prezzo) da pagare a scadenza
         // per i prestiti con diritto/obbligo — mostrato accanto ai bonus dello
         // stesso giocatore, non solo nel popup dettaglio trattativa.
-        const riscatti = tratt.filter(tr => tr.tipo === 'prestito_diritto' || tr.tipo === 'prestito_obbligo');
+        const riscatti = tratt.filter(tr => ['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(tr.tipo));
 
         const results = [];
         // Note scritte a mano nella trattativa (accordi non modellati come bonus
@@ -8775,6 +8824,10 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
   const [now, setNow] = useState(new Date());
   const [rispostaInCorso, setRispostaInCorso] = useState({});
   const [bonusByTrattativa, setBonusByTrattativa] = useState({});
+  const [ricompre, setRicompre] = useState([]);
+  const [ricompraBusy, setRicompraBusy] = useState(null);
+  const loadRicompre = useCallback(() => getRicompreDisponibili().then(setRicompre).catch(e=>console.warn('Ricompre:',e.message)),[]);
+  useEffect(() => { loadRicompre(); },[loadRicompre]);
   // Popup dettaglio (trattativa in attesa / storico, operazione in home) —
   // stesso pattern bottom-sheet/modale già usato altrove nell'app, al posto
   // dei vecchi accordion "▾ Dettagli" che occupavano spazio in pagina.
@@ -8814,9 +8867,13 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     tipo: "cessione",
     prezzo: "",
     oneroso: "",
-    scadenza_prestito: prossimeScadenzePrestito(1)[0],
+    scadenza_prestito: prossimeScadenzePrestito(1, getMercatoStatus().aperto ? new Date() : getProssimaAperturaMercato(new Date()))[0],
     stipendio_a_chi: "ricevente",
     note: "",
+    ricompraPrezzo: "",
+    rivenditaPercentuale: "",
+    condizioneTipo: "partite_voto",
+    condizioneSoglia: "",
     // bonus
     bonusRows: [],            // [{ tipo_bonus, soglia, valore_mln, direzione }]
   };
@@ -9188,8 +9245,20 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     const bonusPreview = bonusValidi.length
       ? `\nBonus netti: ${bonusTotale >= 0 ? '+' : ''}${bonusTotale.toFixed(2)}M\nTotale potenziale: ${prezzoPotenziale.toFixed(2)}M`
       : '';
-    const onerosoConfermato = (form.tipo === 'prestito_diritto' || form.tipo === 'prestito_obbligo') ? (parseFloat(form.oneroso) || 0) : null;
+    const onerosoConfermato = (['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(form.tipo)) ? (parseFloat(form.oneroso) || 0) : null;
     const onerosoPreview = onerosoConfermato != null ? `\nOneroso (subito): ${onerosoConfermato.toFixed(2)}M\nRiscatto (a scadenza, se esercitato): ${prezzo.toFixed(2)}M` : '';
+    const conRicompra = ['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(form.tipo) && form.ricompraPrezzo !== '';
+    const stipendioAnnuo = Number(rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.stip ?? quot/5);
+    const prezzoRicompraMin = prezzo + bonusValidi.reduce((sum,row)=>sum + row.valore_mln,0) + stipendioAnnuo;
+    if (conRicompra && Number(form.ricompraPrezzo) < prezzoRicompraMin - 0.001) {
+      alert(`Ricompra minima: ${prezzoRicompraMin.toFixed(2)}M (riscatto + tutti i bonus + stipendio annuo)`); return;
+    }
+    if (form.tipo === 'prestito_condizionato' && !(Number(form.condizioneSoglia)>0 && Number.isInteger(Number(form.condizioneSoglia)))) {
+      alert('Indica una soglia intera positiva per il riscatto condizionato'); return;
+    }
+    if (form.tipo === 'cessione' && form.rivenditaPercentuale !== '' && !(Number(form.rivenditaPercentuale)>0 && Number(form.rivenditaPercentuale)<=33)) {
+      alert('La percentuale sulla prima rivendita deve essere tra 0 e 33%'); return;
+    }
     if (!window.confirm(`Inviare offerta?\n\n${tipoLabel}: ${form.giocatoreNome}\nDa: ${da} → ${form.squadraTarget}\nPrezzo fisso: ${prezzo.toFixed(2)}M${onerosoPreview}${bonusPreview}`)) return;
 
     setSalvandoTrattativa(true);
@@ -9203,6 +9272,11 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
         prezzo,
         oneroso: onerosoConfermato,
         scadenza_prestito: scad,
+        ricompra_prezzo: conRicompra ? Number(form.ricompraPrezzo) : null,
+        ricompra_stip_riferimento: conRicompra ? stipendioAnnuo : null,
+        rivendita_percentuale: form.tipo === 'cessione' && form.rivenditaPercentuale !== '' ? Number(form.rivenditaPercentuale) : null,
+        condizione_tipo: form.tipo === 'prestito_condizionato' ? form.condizioneTipo : null,
+        condizione_soglia: form.tipo === 'prestito_condizionato' ? Number(form.condizioneSoglia) : null,
         stipendio_a_chi: form.tipo.startsWith('prestito') ? 'ricevente' : null,
         fuori_mercato: !mercato.aperto,
         note: form.note,
@@ -9502,7 +9576,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
   // ── Helpers display ───────────────────────────────────────────────────────
   const tipoLabel = {
     cessione: "💸 Cessione", prestito_diritto: "🔄 Prestito c/Diritto",
-    prestito_obbligo: "🔄 Prestito c/Obbligo", prestito_secco: "🔄 Prestito Secco",
+    prestito_obbligo: "🔄 Prestito c/Obbligo", prestito_condizionato: "🎯 Obbligo condizionato", prestito_secco: "🔄 Prestito Secco",
     clausola: "⚡ Clausola Rescissoria", scambio: "🔀 Scambio",
   };
 
@@ -9580,6 +9654,23 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
           invece di avere la nav primaria sempre fissa in cima. */}
       {mercatoSection === "home" ? (
         <div style={{ display:"flex", flexDirection:"column", gap:16 }}>
+          {ricompre.some(r=> !r.esercitata_at && new Date(r.esercitabile_fino+'T23:59:59')>=new Date() && (isAdmin || r.cedente_originario===mySquadra)) && (
+            <div style={{ background:'#a78bfa0d',border:'1px solid #a78bfa55',borderRadius:14,padding:13 }}>
+              <div style={{fontSize:11,fontWeight:800,color:'#c4b5fd',marginBottom:9}}>↩ DIRITTI DI RICOMPRA ESERCITABILI</div>
+              {ricompre.filter(r=>!r.esercitata_at && new Date(r.esercitabile_fino+'T23:59:59')>=new Date() && (isAdmin || r.cedente_originario===mySquadra)).map(r=>(
+                <div key={r.trattativa_id} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'7px 0',borderTop:'1px solid #ffffff10'}}>
+                  <div><div style={{fontSize:12,fontWeight:700,color:'#eee'}}>{r.giocatore} · {r.prezzo}M</div><div style={{fontSize:10,color:'#888'}}>Da {r.club_riscattante} a {r.cedente_originario} · entro {r.esercitabile_fino}</div></div>
+                  <button disabled={ricompraBusy!==null} onClick={async()=>{
+                    if(!window.confirm(`Esercitare la ricompra di ${r.giocatore} per ${r.prezzo}M? Operazione immediata e definitiva.`))return;
+                    setRicompraBusy(r.trattativa_id);
+                    try{await esercitaRicompra(r.trattativa_id);await loadRicompre();await loadAll();alert('Ricompra completata.');}
+                    catch(e){alert(`Ricompra non riuscita: ${e.message}`)}finally{setRicompraBusy(null)}
+                  }} style={{background:'#8b5cf6',border:0,borderRadius:8,padding:'7px 12px',fontSize:11,color:'#fff',cursor:'pointer'}}>{ricompraBusy===r.trattativa_id?'...':'Esercita'}</button>
+                </div>
+              ))}
+            </div>
+          )}
+          
           {(trattativeDaRispondere.length > 0 || astePending.length > 0) && (
             <div style={{ background:"#f59e0b0c", border:"1px solid #f59e0b30", borderRadius:14, padding:"12px 16px", display:"flex", flexDirection:"column", gap:6 }}>
               <div style={{ fontSize:10, fontWeight:700, color:"#f59e0b", letterSpacing:"0.08em" }}>⚠ RICHIEDE ATTENZIONE</div>
@@ -9983,7 +10074,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                       const soloP = false; // art. 5.6 aggiornato: nessun tipo forzato
                       const tipi = soloP
                         ? [["prestito_secco","🔄 Prestito Secco"],["prestito_diritto","🔄 c/Diritto"],["prestito_obbligo","🔄 c/Obbligo"]]
-                        : [["cessione","💸 Cessione"],["prestito_diritto","🔄 c/Diritto"],["prestito_obbligo","🔄 c/Obbligo"],["prestito_secco","🔄 Prestito Secco"],["clausola","⚡ Clausola"]];
+                        : [["cessione","💸 Cessione"],["prestito_diritto","🔄 c/Diritto"],["prestito_obbligo","🔄 c/Obbligo"],["prestito_condizionato","🎯 Obbligo condizionato"],["prestito_secco","🔄 Prestito Secco"],["clausola","⚡ Clausola"]];
                       return (
                         <>
                           {soloP && <div style={{ fontSize: 10, color: "#f59e0b", marginBottom: 6 }}>⚠️ Giocatore già ceduto in sessione — solo prestiti disponibili (art. 5.6)</div>}
@@ -10005,7 +10096,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                     <div>
                       <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>
                         {form.tipo === 'clausola' ? `PREZZO CLAUSOLA (=${valoreClausola(form.quot)}M)` :
-                         form.tipo === 'prestito_secco' ? `ONEROSO — pagato subito alla firma (min ${(form.quot*0.1).toFixed(2)}M = 10%Q)` :
+                         form.tipo === 'prestito_secco' ? `ONEROSO — pagato all’esecuzione del trasferimento (min ${(form.quot*0.1).toFixed(2)}M = 10%Q)` :
                          form.tipo.startsWith('prestito') ? `PREZZO RISCATTO (${(form.quot*0.5).toFixed(1)}–${(form.quot*1.5).toFixed(1)}M)` :
                          `PREZZO (min ${prezzoMinimo(form.quot)}M)`}
                       </div>
@@ -10024,7 +10115,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                       <div>
                         <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>SCADENZA PRESTITO (art. 5.8: solo 01/01 o 01/06)</div>
                         <select style={sel} value={form.scadenza_prestito} onChange={e => setForm(f => ({ ...f, scadenza_prestito: e.target.value }))}>
-                          {prossimeScadenzePrestito(6).map(d => (
+                          {prossimeScadenzePrestito(6, getMercatoStatus().aperto ? new Date() : getProssimaAperturaMercato(new Date())).map(d => (
                             <option key={d} value={d}>{d.slice(8,10)}/{d.slice(5,7)}/{d.slice(0,4)}</option>
                           ))}
                         </select>
@@ -10034,10 +10125,10 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                     {/* stipendio_a_chi rimosso — sempre a carico del ricevente */}
                   </div>
 
-                  {(form.tipo === 'prestito_diritto' || form.tipo === 'prestito_obbligo') && (
+                  {(['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(form.tipo)) && (
                     <div style={{ marginBottom: 12 }}>
                       <div style={{ fontSize: 10, color: "#f59e0b", marginBottom: 4 }}>
-                        ONEROSO — pagato subito alla firma (min {(form.quot * 0.1).toFixed(2)}M = 10%Q, pattuibile anche più alto)
+                        ONEROSO — pagato all’esecuzione del trasferimento (min {(form.quot * 0.1).toFixed(2)}M = 10%Q, pattuibile anche più alto)
                       </div>
                       <input style={inp} type="number" step="0.01" min={form.quot * 0.1}
                         placeholder={`min ${(form.quot * 0.1).toFixed(2)}M`}
@@ -10050,6 +10141,33 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                     </div>
                   )}
 
+                  {/* RIFORMA — CLAUSOLE DISPONIBILI ANCHE FUORI MERCATO */}
+                  {form.tipo === 'cessione' && (
+                    <div style={{ background:'#10b9810a',border:'1px solid #10b98130',borderRadius:12,padding:13,marginBottom:12 }}>
+                      <div style={{ fontSize:12,fontWeight:800,color:'#10b981',marginBottom:6 }}>🔁 Prima rivendita · massimo 33%</div>
+                      <div style={{ fontSize:10,color:'#888',marginBottom:8 }}>Il cedente incassa la percentuale sulla prima rivendita (massimo 33%). Svincolo ordinario: la clausola decade senza pagamenti. Svincolo straordinario: il bonus è calcolato sull’incasso totale (indennizzo + eventuale rimborso stipendi) e pagato dal presidente che svincola. Svincolo straordinario estero: stesso calcolo, ma paga la lega senza trattenute al club. La clausola si utilizza una sola volta.</div>
+                      <input style={inp} type="number" step="0.1" min="0" max="33" placeholder="Percentuale opzionale (es. 15)" value={form.rivenditaPercentuale} onChange={e=>setForm(f=>({...f,rivenditaPercentuale:e.target.value}))}/>
+                    </div>
+                  )}
+                  {['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(form.tipo) && (
+                    <div style={{ background:'#6366f10e',border:'1px solid #6366f133',borderRadius:12,padding:13,marginBottom:12 }}>
+                      <div style={{ fontSize:12,fontWeight:800,color:'#a5b4fc',marginBottom:6 }}>↩ Diritto di ricompra · facoltativo</div>
+                      <div style={{ fontSize:10,color:'#888',marginBottom:8 }}>Si attiva solo dopo il riscatto. Prezzo minimo: riscatto + tutti i bonus pattuiti + stipendio annuo; scade 7 giorni dopo la scadenza originale del prestito, anche in caso di riscatto anticipato.</div>
+                      <input style={inp} type="number" step="0.01" min="0" placeholder="Prezzo di ricompra in M (lascia vuoto per escludere)" value={form.ricompraPrezzo} onChange={e=>setForm(f=>({...f,ricompraPrezzo:e.target.value}))}/>
+                    </div>
+                  )}
+                  {form.tipo === 'prestito_condizionato' && (
+                    <div style={{ background:'#f59e0b0a',border:'1px solid #f59e0b30',borderRadius:12,padding:13,marginBottom:12 }}>
+                      <div style={{ fontSize:12,fontWeight:800,color:'#f59e0b',marginBottom:6 }}>🎯 Diritto che diventa obbligo</div>
+                      <div style={{ fontSize:10,color:'#888',marginBottom:8 }}>Il controllo viene eseguito automaticamente con l'importazione settimanale del listone e la condizione resta raggiunta anche dopo import successivi.</div>
+                      <div style={{ display:'grid',gridTemplateColumns:'2fr 1fr',gap:8 }}>
+                        <select style={sel} value={form.condizioneTipo} onChange={e=>setForm(f=>({...f,condizioneTipo:e.target.value}))}>
+                          {TIPI_BONUS.map(b=><option key={b.value} value={b.value}>{b.label}</option>)}
+                        </select>
+                        <input style={inp} type="number" min="1" step="1" placeholder="Soglia ≥" value={form.condizioneSoglia} onChange={e=>setForm(f=>({...f,condizioneSoglia:e.target.value}))}/>
+                      </div>
+                    </div>
+                  )}
                   {/* Note */}
                   <div style={{ marginBottom: 14 }}>
                     <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>NOTE</div>
@@ -10189,6 +10307,9 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                         {/* Info aggiuntive */}
                         {t.giocatore_scambio && <div style={{ fontSize: 11, color: "#818cf8", marginBottom: 6 }}>🔀 Contropartita: {t.giocatore_scambio}</div>}
                         {t.note && <div style={{ fontSize: 11, color: "#888", marginBottom: 6 }}>📝 {t.note}</div>}
+                        {t.ricompra_prezzo != null && <div style={{fontSize:10,color:'#a5b4fc',marginBottom:6}}>↩ Ricompra {formatMln(t.ricompra_prezzo)} · entro 7 giorni dalla scadenza originale</div>}
+                        {t.rivendita_percentuale != null && <div style={{fontSize:10,color:'#10b981',marginBottom:6}}>🔁 {t.rivendita_percentuale}% sulla prima rivendita</div>}
+                        {t.tipo==='prestito_condizionato' && <div style={{fontSize:10,color:t.condizione_raggiunta_at?'#10b981':'#f59e0b',marginBottom:6}}>🎯 Riscatto condizionato: {getLabelBonus(t.condizione_tipo)} ≥{t.condizione_soglia} · {t.condizione_raggiunta_at?'CONDIZIONE RAGGIUNTA':'da raggiungere'}</div>}
                         {t.fuori_mercato && <div style={{ fontSize: 10, color: "#f97316", marginBottom: 6 }}>📦 Trasferimento differito al 1° giorno di mercato (art. 5.1.1)</div>}
                         {bonusRows.length > 0 && (
                           <div style={{ fontSize: 10, color: "#f59e0b", marginBottom: 6, background: "#f59e0b0a", border: "1px solid #f59e0b22", borderRadius: 8, padding: "5px 8px", display: "inline-block" }}>
@@ -10732,10 +10853,10 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginBottom: bonusRows.length > 0 ? 10 : 0 }}>
             <div style={{ background: "#ffffff06", borderRadius: 8, padding: "8px 10px" }}>
-              <div style={{ fontSize: 9, color: "#555", fontWeight: 700, letterSpacing: "0.06em" }}>{t.tipo === 'prestito_secco' ? 'ONEROSO' : (t.tipo === 'prestito_diritto' || t.tipo === 'prestito_obbligo') ? 'RISCATTO (a scadenza)' : 'PARTE FISSA'}</div>
+              <div style={{ fontSize: 9, color: "#555", fontWeight: 700, letterSpacing: "0.06em" }}>{t.tipo === 'prestito_secco' ? 'ONEROSO' : (['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(t.tipo)) ? 'RISCATTO (a scadenza)' : 'PARTE FISSA'}</div>
               <div style={{ fontSize: 16, color: "#10b981", fontWeight: 900, fontFamily: "'Bebas Neue',sans-serif" }}>{formatMln(prezzoBase)}</div>
             </div>
-            {(t.tipo === 'prestito_diritto' || t.tipo === 'prestito_obbligo') && (
+            {(['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(t.tipo)) && (
               <div style={{ background: "#ffffff06", borderRadius: 8, padding: "8px 10px" }}>
                 <div style={{ fontSize: 9, color: "#f59e0b", fontWeight: 700, letterSpacing: "0.06em" }}>ONEROSO (subito)</div>
                 <div style={{ fontSize: 16, color: "#f59e0b", fontWeight: 900, fontFamily: "'Bebas Neue',sans-serif" }}>{formatMln(t.oneroso)}</div>
@@ -12615,6 +12736,8 @@ function ImportListoneSection() {
       const n = await importListoneDaExcel(rows);
       setResultListone(n);
       const completati = await checkECompletaBonus();
+      const condizioni = await verificaRiscattiCondizionati();
+      if (condizioni.length) console.info('Riscatti condizionati: soglie raggiunte', condizioni);
       setBonusCompletati(completati);
     } catch(err) { alert("Errore import listone: " + err.message); }
     finally { setImportandoL(false); e.target.value = ""; }
@@ -13544,6 +13667,9 @@ function AdminControlRoomPage({ teams }) {
   const [utentiEdit, setUtentiEdit] = useState(null); // { id, nome, bio, avatar_url, ruolo }
   const [utentiSaving, setUtentiSaving] = useState(false);
   const [quoteAdmin, setQuoteAdmin] = useState(null);
+  const [previewQuoteRiforma,setPreviewQuoteRiforma]=useState(null);
+  const [pianiQuoteRiforma,setPianiQuoteRiforma]=useState([]);
+  const [quoteRiformaBusy,setQuoteRiformaBusy]=useState(false);
   const [statoIscrizione, setStatoIscrizione] = useState(null);
   const [budgetEdits, setBudgetEdits] = useState({});
   const [savingBudget, setSavingBudget] = useState(null);
@@ -13685,6 +13811,28 @@ function AdminControlRoomPage({ teams }) {
     finally { setAdminTabBusy(null); }
   }
 
+  const prossimoAnnoQuota = Number(STAGIONE_CR.slice(0,4))+1;
+  const prossimaStagioneQuota = `${prossimoAnnoQuota}-${String(prossimoAnnoQuota+1).slice(2)}`;
+  async function previewPianoQuoteRiforma() {
+    setQuoteRiformaBusy(true);
+    try {
+      setPreviewQuoteRiforma(await getAnteprimaPianoIscrizione());
+      setPianiQuoteRiforma(await getPianiIscrizione());
+    } catch(e) { alert('Errore simulazione iscrizione: '+e.message); }
+    finally {setQuoteRiformaBusy(false);}
+  }
+  async function congelaPianoQuoteRiforma() {
+    if(!previewQuoteRiforma?.length) return;
+    if(!window.confirm(`Confermi di congelare le quote di iscrizione ${prossimaStagioneQuota} con la CLASSIFICA FINALE e le quotazioni reali attuali? Il totale deve essere 240M. Non vengono addebitati soldi ora.`))return;
+    setQuoteRiformaBusy(true);
+    try {
+      await salvaPianoIscrizione(prossimaStagioneQuota,previewQuoteRiforma);
+      setPianiQuoteRiforma(await getPianiIscrizione());
+      alert('Piano congelato. Nessun addebito effettuato.');
+    } catch(e){alert('Piano non salvato: '+e.message)}
+    finally{setQuoteRiformaBusy(false)}
+  }
+
   async function loadStatoIscrizione() {
     setAdminTabBusy('iscrizione_load');
     try { setStatoIscrizione(await getStatoIscrizioneTutte(STAGIONE_CR)); }
@@ -13786,7 +13934,7 @@ function AdminControlRoomPage({ teams }) {
       // (riscatto o rientro) — non possono essere processati in blocco insieme
       // a secco/obbligo, che invece sono deterministici (vedi bottone sotto).
       const scaduti = await getPrestitiScaduti();
-      setPrestitiDirittoScaduti((scaduti || []).filter(r => r.tipo === 'prestito_diritto'));
+      setPrestitiDirittoScaduti((scaduti || []).filter(r => r.tipo === 'prestito_diritto' || (r.tipo === 'prestito_condizionato' && !r.condizioneRaggiunta)));
     } catch(e) { alert(`Errore prestiti: ${e.message}`); }
     finally { setAdminTabBusy(null); }
   }
@@ -14166,9 +14314,9 @@ function AdminControlRoomPage({ teams }) {
             <div>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#888', letterSpacing: '0.1em' }}>📐 MODALITÀ TASSAZIONE</div>
               <div style={{ background: '#6366f108', border: '1px solid #6366f120', borderRadius: 12, padding: '14px 16px', fontSize: 12, color: '#aaa', lineHeight: 1.6, marginTop: 8, marginBottom: 12 }}>
-                <b style={{ color: '#818cf8' }}>Auto</b>: comportamento di sempre — flat 1% dal 01/06 al 01/08 (art. 7.1.2), scaglioni il resto dell'anno.<br/>
+                <b style={{ color: '#818cf8' }}>Auto</b>: scaglioni marginali attivi dal 13/11/2026, con flat 1% automatico dal 01/06 al 31/08.<br/>
                 <b style={{ color: '#10b981' }}>Flat 1%</b>: forza l'1% fisso per tutti indipendentemente dal calendario.<br/>
-                <b style={{ color: '#f59e0b' }}>Scaglioni</b>: forza gli scaglioni in base al bilancio indipendentemente dal calendario.
+                <b style={{ color: '#f59e0b' }}>Scaglioni</b>: forza il calcolo marginale per fasce indipendentemente dal calendario. Per esempio: su 50M → tassa 1,30M.
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 16 }}>
                 {[
@@ -14233,7 +14381,7 @@ function AdminControlRoomPage({ teams }) {
                       {team && <TeamAvatar team={team} size={28} />}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: 12, fontWeight: 600, color: '#ddd', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{sq.name}</div>
-                        <div style={{ fontSize: 10, color: '#555' }}>{tassa.perc} → −{tassa.importo}M</div>
+                        <div style={{ fontSize: 10, color: '#555' }}>{tassa.marginale ? `marg. max ${tassa.perc}%` : `${tassa.perc}%`} → −{tassa.importo}M</div>
                         <div style={{ fontSize: 10, color: isDup ? '#ef4444' : ok ? '#10b981' : '#f59e0b', marginTop: 2 }}>
                           {tassaCount === 0 ? '0 pagamenti questa settimana' : `${tassaCount} pagamento${tassaCount > 1 ? 'i' : ''}: ${tassaDates.join(', ')}`}
                         </div>
@@ -14377,6 +14525,28 @@ function AdminControlRoomPage({ teams }) {
               <div style={{ background: '#10b98108', border: '1px solid #10b98120', borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#aaa', lineHeight: 1.6 }}>
                 Dashboard centrale per quota reale, extra budget biennale e iscrizione campionato. Le azioni massive restano idempotenti.
               </div>
+              <div style={{background:'#6366f10d',border:'1px solid #6366f13d',borderRadius:13,padding:14,display:'flex',flexDirection:'column',gap:10}}>
+                <div style={{fontSize:12,fontWeight:800,color:'#a5b4fc'}}>🏁 NUOVA ISCRIZIONE VARIABILE · {prossimaStagioneQuota}</div>
+                <div style={{fontSize:11,color:'#999'}}>30 + 45×(valore rosa/media−1) + 1,5×(4,5−posizione) · limiti 15–45M · totale 240M. Conteggia i cartellini di proprietà, compresi quelli prestati. Congelare solo DOPO la classifica finale.</div>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <button disabled={quoteRiformaBusy} onClick={previewPianoQuoteRiforma} style={{padding:'7px 13px',background:'#6366f122',border:'1px solid #6366f155',color:'#a5b4fc',borderRadius:8}}>🔎 Calcola anteprima</button>
+                  <button disabled={quoteRiformaBusy||!previewQuoteRiforma} onClick={congelaPianoQuoteRiforma} style={{padding:'7px 13px',background:'#10b98122',border:'1px solid #10b98155',color:'#10b981',borderRadius:8}}>🔒 Congela quote</button>
+                  <button disabled={quoteRiformaBusy||!pianiQuoteRiforma.some(x=>x.stagione===prossimaStagioneQuota&&!x.applicato_at)} onClick={async()=>{
+                    if(!window.confirm(`Addebitare ORA le quote variabili ${prossimaStagioneQuota} alle 8 squadre? Solo dopo il 31/07/${prossimoAnnoQuota}.`))return;
+                    setQuoteRiformaBusy(true);
+                    try{const x=await applicaPianoIscrizione(prossimaStagioneQuota);alert(JSON.stringify(x));setPianiQuoteRiforma(await getPianiIscrizione());await loadQuoteAdmin()}
+                    catch(e){alert('Addebito NON riuscito: '+e.message)}finally{setQuoteRiformaBusy(false)}
+                  }} style={{padding:'7px 13px',background:'#f59e0b20',border:'1px solid #f59e0b55',color:'#fbbf24',borderRadius:8}}>💶 Applica piano salvato</button>
+                </div>
+                {pianiQuoteRiforma.some(p=>p.stagione===prossimaStagioneQuota) && (
+                  <div style={{fontSize:11,color:'#10b981'}}>Piano salvato: {pianiQuoteRiforma.find(p=>p.stagione===prossimaStagioneQuota)?.applicato_at?'già applicato':'da applicare al termine previsto'}</div>
+                )}
+                {previewQuoteRiforma && <div style={{overflowX:'auto'}}>
+                  <table style={{width:'100%',fontSize:11,borderCollapse:'collapse',color:'#ccc'}}><thead><tr><th style={{textAlign:'left'}}>Squadra</th><th>Pos.</th><th>Valore rosa</th><th>Quota</th></tr></thead><tbody>
+                  {previewQuoteRiforma.map(r=><tr key={r.squadra}><td style={{padding:'4px 0'}}>{r.squadra}</td><td style={{textAlign:'center'}}>{r.posizione}</td><td style={{textAlign:'center'}}>{r.valoreRosa.toFixed(2)}M</td><td style={{textAlign:'center',fontWeight:800,color:'#fbbf24'}}>{r.quota.toFixed(2)}M</td></tr>)}
+                  </tbody></table><div style={{textAlign:'right',fontWeight:800,color:'#10b981',marginTop:6}}>Totale: {previewQuoteRiforma.reduce((x,r)=>x+r.quota,0).toFixed(2)}M / 240M</div>
+                </div>}
+              </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <AdminLoadButton onClick={loadQuoteAdmin}>Carica quote</AdminLoadButton>
                 <button
@@ -14385,7 +14555,7 @@ function AdminControlRoomPage({ teams }) {
                     if (!window.confirm(`Applicare l'iscrizione campionato (−30M) a TUTTE le squadre?\n\nOggi è il ${oggi}. Questa azione è indipendente dalla data — assicurati che sia davvero il momento giusto prima di confermare.`)) return;
                     runBulk(() => applicaIscrizioneATutti({ force: true, stagione: STAGIONE_CR }), 'Iscrizione campionato a tutti');
                   }}
-                  disabled={isBusy} style={{ padding: '7px 16px', borderRadius: 9, border: '1px solid #ef444430', background: '#ef444410', color: '#f87171', fontSize: 12, fontWeight: 700 }}>🏁 Applica iscrizione 30M</button>
+                  disabled={isBusy || Number(STAGIONE_CR.slice(0,4))>=2027} style={{ padding: '7px 16px', borderRadius: 9, border: '1px solid #ef444430', background: '#ef444410', color: '#f87171', fontSize: 12, fontWeight: 700 }}>🏁 Applica iscrizione 30M (solo fino al 2026-27)</button>
                 <button onClick={() => runBulk(async () => { const r = await applicaQuoteAutomatiche({ data: new Date() }); return [...(r.iscrizioni||[]), ...(r.sync||[])]; }, 'Sincronizza quote automatiche')} disabled={isBusy} style={{ padding: '7px 16px', borderRadius: 9, border: '1px solid #10b98130', background: '#10b98110', color: '#10b981', fontSize: 12, fontWeight: 700 }}>🔄 Sync quote</button>
               </div>
 
@@ -14642,7 +14812,7 @@ function AdminControlRoomPage({ teams }) {
                     for (const p of rows||[]) {
                       // I "diritto" richiedono una scelta manuale (riscatto o rientro) —
                       // vedi la lista dedicata sotto, non vanno mai processati in blocco.
-                      if (p.tipo === 'prestito_diritto') { out.push({ skip: true }); continue; }
+                      if (p.tipo === 'prestito_diritto' || (p.tipo === 'prestito_condizionato' && !p.condizioneRaggiunta)) { out.push({ skip: true }); continue; }
                       await eseguiScadenzaPrestito(p);
                       out.push({ ok: true });
                     }
@@ -17457,6 +17627,8 @@ function AppInner() {
       }
     };
     load();
+    // Realtime safe mode: mantiene il caricamento iniziale ma non apre websocket/subscription.
+    if (REALTIME_SAFE_MODE) return;
     // Nessun setInterval — si aggiorna solo quando cambiano le trattative nel DB
     const sub = supabase.channel('trattative-notif')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trattative' }, load)
@@ -17537,6 +17709,8 @@ function AppInner() {
       });
     }
     loadCI();
+    // Realtime safe mode: identità club caricata normalmente, niente subscription live.
+    if (REALTIME_SAFE_MODE) return;
     const sub = supabase.channel('ci-all').on('postgres_changes', { event: '*', schema: 'public', table: 'club_identity' }, loadCI).subscribe();
     return () => supabase.removeChannel(sub);
   // eslint-disable-next-line react-hooks/exhaustive-deps
