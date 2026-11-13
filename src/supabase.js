@@ -8,6 +8,18 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY || 'sb_publishable_ZI75g_
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// TEMPORARY DIAGNOSTIC SAFE MODE — 2026-11-06
+// Disables Postgres Realtime subscriptions while keeping every normal read/write
+// operation available. This isolates the Realtime connection-pool issue seen on
+// Nano after login. Set to false only after the stability test is complete.
+export const REALTIME_SAFE_MODE = true;
+
+function disabledRealtimeChannel(label = 'disabled') {
+  // Creating a channel object does not open a websocket until .subscribe() is called.
+  // Returning a real Channel keeps existing cleanup code (removeChannel) safe.
+  return supabase.channel(`rt-disabled-${label}-${Math.random().toString(36).slice(2, 8)}`);
+}
+
 
 // ─── OTTIMIZZAZIONE IMMAGINI CLIENT-SIDE ─────────────────────────────────────
 // Comprimiamo e convertiamo gli upload in WebP prima di mandarli a Supabase.
@@ -184,6 +196,7 @@ export async function updateSquadra(name, fields) {
 }
 
 export function subscribeSquadre(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('squadre');
   return supabase.channel('squadre-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'squadre' }, callback)
     .subscribe();
@@ -417,6 +430,7 @@ export async function deleteGiocatore(id) {
 }
 
 export function subscribeRosa(squadra, callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('rosa');
   return supabase.channel(`rosa-${squadra}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'rosa', filter: `squadra=eq.${squadra}` }, callback)
     .subscribe();
@@ -447,6 +461,7 @@ export async function deleteOfferta(id) {
 }
 
 export function subscribeOfferte(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('offerte');
   return supabase.channel('offerte-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'offerte' }, callback)
     .subscribe();
@@ -709,6 +724,7 @@ export async function deleteChiamata(id, { forceAdmin = false, motivoAdmin = '' 
 }
 
 export function subscribeChiamate(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('chiamate');
   return supabase.channel('chiamate-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chiamate' }, callback)
     .subscribe();
@@ -844,12 +860,14 @@ export async function deleteMovimento(id) {
 }
 
 export function subscribeMovimenti(squadra, callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('movimenti');
   return supabase.channel(`movimenti-${squadra}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'movimenti', filter: `squadra=eq.${squadra}` }, callback)
     .subscribe();
 }
 
 export function subscribeMovimentiAll(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('movimentiall');
   return supabase.channel('movimenti-all')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'movimenti' }, callback)
     .subscribe();
@@ -1039,6 +1057,7 @@ export async function deleteObiettivo(id) {
 }
 
 export function subscribeObiettivi(squadra, callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('obiettivi');
   return supabase.channel(`obiettivi-${squadra}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'obiettivi', filter: `squadra=eq.${squadra}` }, callback)
     .subscribe();
@@ -1070,6 +1089,7 @@ export async function deleteListaDesiderio(id) {
 }
 
 export function subscribeListaDesideri(squadra, callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('listadesideri');
   return supabase.channel(`lista_desideri-${squadra}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lista_desideri', filter: `squadra=eq.${squadra}` }, callback)
     .subscribe();
@@ -1086,6 +1106,13 @@ export async function getTrattative() {
 
 export async function insertTrattativa(t) {
   _validazioneEconomicaTrattativa(t);
+  // Le offerte fuori mercato sono ammesse adesso, ma il prestito non può
+  // scadere prima (o lo stesso giorno) dell'apertura effettiva del mercato.
+  if (String(t.tipo||'').startsWith('prestito') && t.scadenza_prestito) {
+    const avvio = getStatoMercatoRegolamento(new Date()).aperto ? new Date() : getProssimaAperturaMercato(new Date());
+    const partenza = `${avvio.getFullYear()}-${String(avvio.getMonth()+1).padStart(2,'0')}-${String(avvio.getDate()).padStart(2,'0')}`;
+    if (t.scadenza_prestito <= partenza) throw new Error(`Scadenza prestito non valida: il trasferimento è previsto dal ${partenza}.`);
+  }
 
   // Un giocatore attualmente in prestito è "in limbo": non può essere oggetto
   // di nessuna trattativa (né dal cedente né dal ricevente) finché non torna
@@ -1100,7 +1127,8 @@ export async function insertTrattativa(t) {
 
   const payload = { ...t };
   if (String(payload.tipo || '').startsWith('prestito') && !payload.scadenza_prestito) {
-    payload.scadenza_prestito = _prossimaScadenzaPrestitoValida();
+    const from = getStatoMercatoRegolamento(new Date()).aperto ? new Date() : getProssimaAperturaMercato(new Date());
+    payload.scadenza_prestito = _prossimaScadenzaPrestitoValida(from);
   }
 
   if (payload.tipo === 'clausola') {
@@ -1117,7 +1145,7 @@ export async function insertTrattativa(t) {
   // colonna. Se anche così la colonna manca ancora (migrazione non applicata)
   // e serve davvero (diritto/obbligo), ripieghiamo comunque sull'insert senza
   // il campo piuttosto che bloccare del tutto l'offerta.
-  if (payload.tipo !== 'prestito_diritto' && payload.tipo !== 'prestito_obbligo') {
+  if (!['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(payload.tipo)) {
     delete payload.oneroso;
   }
 
@@ -1141,6 +1169,7 @@ export async function deleteTrattativa(id) {
 }
 
 export function subscribeTrattative(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('trattative');
   return supabase.channel('trattative-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'trattative' }, callback)
     .subscribe();
@@ -1238,6 +1267,7 @@ export async function scadeAstaSenzaVincitore(astaId) {
 }
 
 export function subscribeAste(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('aste');
   return supabase.channel('aste-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'aste' }, callback)
     .subscribe();
@@ -1422,7 +1452,7 @@ export async function eseguiTrasferimento(trattativa) {
   const oggi = new Date().toISOString().slice(0, 10);
   const tipoLabel = {
     cessione: "Cessione", prestito_diritto: "Prestito c/Dir.",
-    prestito_obbligo: "Prestito c/Obl.", prestito_secco: "Prestito Secco",
+    prestito_obbligo: "Prestito c/Obl.", prestito_condizionato: "Prestito c/Obl. Condizionato", prestito_secco: "Prestito Secco",
     clausola: "Clausola Rescissoria", scambio: "Scambio",
   };
   const descLabel = tipoLabel[tipo] || tipo;
@@ -1438,7 +1468,7 @@ export async function eseguiTrasferimento(trattativa) {
 
   // Art. 5.1/5.1.1: fuori mercato l'accordo resta differito; giocatore e soldi si muovono alla riapertura.
   const mercato = getStatoMercatoRegolamento(new Date());
-  if (!mercato.aperto && trattativa.stato !== 'accettata_differita' && !trattativa.esegui_ora) {
+  if (!mercato.aperto && !trattativa.esegui_ora) {
     if (id) {
       await supabase.from('trattative').update({
         stato: 'accettata_differita',
@@ -1519,7 +1549,7 @@ export async function eseguiTrasferimento(trattativa) {
         clausola: nuovaClausola,
         in_prestito: true,
         prestito_tipo: tipo,
-        tag_rosa: tipo === 'prestito_secco' ? 'PRESTITO SECCO' : tipo === 'prestito_obbligo' ? 'PRESTITO OBBLIGO' : 'PRESTITO DIRITTO',
+        tag_rosa: tipo === 'prestito_secco' ? 'PRESTITO SECCO' : tipo === 'prestito_obbligo' ? 'PRESTITO OBBLIGO' : tipo === 'prestito_condizionato' ? 'PRESTITO CONDIZIONATO' : 'PRESTITO DIRITTO',
         squadra_originale: squadraCedente,
         scadenza_prestito: scadenza_prestito || _prossimaScadenzaPrestitoValida(),
         stip: stipendio_a_chi === 'cedente' ? 0 : nuovoStip, // cedente paga → 0 per ricevente
@@ -1595,7 +1625,7 @@ export async function eseguiTrasferimento(trattativa) {
   // (50%-150% Q) NON si paga ora: si paga solo alla scadenza, e solo se
   // viene davvero esercitato (obbligo: sempre; diritto: solo se il ricevente
   // lo sceglie — vedi eseguiScadenzaPrestito).
-  const isPrestitoConRiscatto = tipo === 'prestito_diritto' || tipo === 'prestito_obbligo';
+  const isPrestitoConRiscatto = ['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(tipo);
   const baseOnorario = nuovaQuot ?? Number(quot_giocatore ?? quota_giocatore ?? 0);
   const importoSubito = isPrestitoConRiscatto
     ? parseFloat((Number(oneroso ?? baseOnorario * 0.10)).toFixed(2))
@@ -1789,13 +1819,14 @@ export async function getPrestitiScaduti() {
   const results = [];
   for (const p of data) {
     const { data: tratt } = await supabase.from('trattative')
-      .select('tipo, prezzo, id')
+      .select('tipo, prezzo, id, condizione_tipo, condizione_soglia, condizione_raggiunta_at')
       .eq('giocatore', p.nome)
-      .in('tipo', ['prestito_secco', 'prestito_diritto', 'prestito_obbligo'])
+      .in('tipo', ['prestito_secco', 'prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'])
       .order('created_at', { ascending: false })
       .limit(1);
     const t = tratt?.[0];
-    results.push({ player: p, tipo: t?.tipo || 'prestito_secco', prezzo: t?.prezzo || 0, trattativaId: t?.id });
+    results.push({ player: p, tipo: t?.tipo || 'prestito_secco', prezzo: t?.prezzo || 0, trattativaId: t?.id,
+      condizioneRaggiunta: !!t?.condizione_raggiunta_at, condizioneTipo: t?.condizione_tipo, condizioneSoglia: t?.condizione_soglia });
   }
   return results;
 }
@@ -1807,11 +1838,13 @@ export async function eseguiScadenzaPrestito(item, azione = null) {
   const { player, tipo, prezzo } = item;
   const oggi = new Date().toISOString().slice(0, 10);
 
-  if (tipo === 'prestito_diritto' && !azione) {
+  const condizioneObbligatoria = tipo === 'prestito_condizionato' && !!item.condizioneRaggiunta;
+  if ((tipo === 'prestito_diritto' || (tipo === 'prestito_condizionato' && !condizioneObbligatoria)) && !azione) {
     throw new Error('Prestito con diritto di riscatto: specifica se il ricevente esercita il riscatto o se il giocatore rientra al cedente.');
   }
 
-  const eseguiRiscatto = tipo === 'prestito_obbligo' || (tipo === 'prestito_diritto' && azione === 'riscatto');
+  const eseguiRiscatto = tipo === 'prestito_obbligo' || condizioneObbligatoria
+    || ((tipo === 'prestito_diritto' || tipo === 'prestito_condizionato') && azione === 'riscatto');
 
   if (eseguiRiscatto) {
     const squadraRicevente = player.squadra;
@@ -1881,7 +1914,7 @@ function _inizioFinestraRiscattoAnticipato(scadenzaPrestitoStr) {
 // all'accettazione si paga solo l'oneroso 10%).
 export async function eseguiRiscattoAnticipatoDiritto(playerId) {
   const { data: player } = await supabase.from('rosa').select('*').eq('id', playerId).single();
-  if (!player || !player.in_prestito || !['prestito_diritto', 'prestito_obbligo'].includes(player.prestito_tipo)) {
+  if (!player || !player.in_prestito || !['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(player.prestito_tipo)) {
     throw new Error('Riscatto anticipato disponibile solo per un prestito con diritto o obbligo di riscatto in corso.');
   }
   if (player.rescissione_prestito_attiva) {
@@ -1892,11 +1925,12 @@ export async function eseguiRiscattoAnticipatoDiritto(playerId) {
     throw new Error(`Riscatto anticipato disponibile solo a partire dal ${_formatDataLocale(inizioFinestra)} (non prima di 6 mesi dalla scadenza naturale del ${player.scadenza_prestito}).`);
   }
   const { data: tratt } = await supabase.from('trattative')
-    .select('prezzo').eq('giocatore', player.nome)
+    .select('id,prezzo,condizione_raggiunta_at').eq('giocatore', player.nome)
     .eq('a_squadra', player.squadra_originale).eq('da_squadra', player.squadra)
     .eq('tipo', player.prestito_tipo).order('created_at', { ascending: false }).limit(1);
   const prezzo = Number(tratt?.[0]?.prezzo || 0);
-  return await eseguiScadenzaPrestito({ player, tipo: player.prestito_tipo, prezzo }, 'riscatto');
+  return await eseguiScadenzaPrestito({ player, tipo: player.prestito_tipo, prezzo,
+    condizioneRaggiunta: !!tratt?.[0]?.condizione_raggiunta_at }, 'riscatto');
 }
 
 // ── Rescissione anticipata prestito (art. 5.8.1) ─────────────────────────────
@@ -2034,6 +2068,7 @@ export async function deleteClausola(id) {
 }
 
 export function subscribeClausole(squadra, callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('clausole');
   return supabase.channel(`clausole-${squadra}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'clausole', filter: `squadra=eq.${squadra}` }, callback)
     .subscribe();
@@ -2075,6 +2110,7 @@ export async function upsertClassifica(rows) {
 }
 
 export function subscribeClassifica(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('classifica');
   return supabase.channel('classifica-changes')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'classifica' }, callback)
     .subscribe();
@@ -2350,7 +2386,7 @@ function _validazioneEconomicaTrattativa(t = {}) {
     if (prezzo <= 0) throw new Error('Non sono ammessi prestiti gratuiti.');
   }
 
-  if (tipo === 'prestito_diritto' || tipo === 'prestito_obbligo') {
+  if (['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(tipo)) {
     const min = quot * 0.50;
     const max = quot * 1.50;
     if (quot > 0 && (prezzo < min || prezzo > max)) {
@@ -2592,6 +2628,11 @@ export async function eseguiSvincolo({ squadra, player, tipo, estero = false, bi
   });
 
   // ── 5. Record svincolo ────────────────────────────────────────────────────
+  // Il trigger DB riforma_svincolo_rivendita gestisce l'eventuale clausola
+  // sulla PRIMA rivendita: ordinario = decade; straordinario non estero =
+  // quota pagata dal presidente; straordinario estero = quota pagata dalla lega.
+  // Non ripetere il pagamento nel browser. Il saldo finale può quindi essere
+  // diverso dal "nuovoBilancio" calcolato prima dell'INSERT qui sotto.
   // CRITICO: se questo insert fallisce silenziosamente (come accaduto in
   // passato), il record dello svincolo non finisce nello storico e la pagina
   // "Svincoli stagionali" — che periodicamente RICOSTRUISCE i contatori dallo
@@ -2633,32 +2674,102 @@ export async function eseguiSvincolo({ squadra, player, tipo, estero = false, bi
   return { ok: true, costoTotale, nuovoBilancio, movDesc };
 }
 
+// ─── RIFORMA ECONOMICA 2026: entrata in vigore dal 13/11/2026 ───────────────
+// Data confrontata nel fuso orario della Lega. Nessun ricalcolo dei movimenti
+// già registrati. La formula giornata si applica al momento del salvataggio.
+export const RIFORMA_ECONOMICA_DAL = '2026-11-13';
+
+function _dataLocaleRegole(data = new Date()) {
+  if (typeof data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data)) return data;
+  const date = data instanceof Date ? data : new Date(data);
+  if (Number.isNaN(date.getTime())) throw new Error('Data non valida per il calcolo della riforma economica.');
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(date);
+}
+
+export function isRiformaEconomicaAttiva(data = new Date()) {
+  return _dataLocaleRegole(data) >= RIFORMA_ECONOMICA_DAL;
+}
+
+// Il netto precedente comprende gol, risultato, bonus/malus dei giocatori e
+// l'eventuale penalità 'formazione non schierata'. Gli investimenti, che il
+// Calcolatore Giornata paga con movimenti separati, restano separati.
+export function calcolaGuadagnoGiornataRiformato(nettoPrecedente, data = new Date()) {
+  const netto = Number(nettoPrecedente);
+  if (!Number.isFinite(netto)) throw new Error('Guadagno netto non valido.');
+  const nuovo = isRiformaEconomicaAttiva(data) ? 0.5 + 0.6 * netto : netto;
+  return Number(nuovo.toFixed(2));
+}
+
 // ─── TASSE SETTIMANALI (art. 7.1) ─────────────────────────────────────────────
 
 // Calcola la tassa settimanale per un dato bilancio
-// art. 7.1 + 7.1.2: tassa sempre attiva. Di default (modalitaOverride='auto') il
-// flat 1% scatta automaticamente giu-lug (art. 7.1.2); un admin può però forzare
-// manualmente 'flat' o 'scaglioni' in qualsiasi momento dalla Control Room,
-// bypassando il calendario.
-export function calcolaTassa(bilancio, modalitaOverride = 'auto') {
-  if (bilancio <= 0) return { perc: 0, importo: 0 };
+// art. 7.1 + 7.1.2: tassa sempre attiva. Prima della riforma il flat 1%
+// in modalita auto valeva per giugno-luglio; dal 13/11/2026 per giugno-agosto.
+// Un admin può ancora forzare manualmente 'flat' o 'scaglioni' dalla Control Room.
+export function calcolaTassa(bilancio, modalitaOverride = 'auto', dataRiferimento = new Date()) {
+  const saldo = Number(bilancio);
+  if (!Number.isFinite(saldo) || saldo <= 0) return { perc: 0, importo: 0, flat: false, marginale: false };
+
+  const dataLocale = _dataLocaleRegole(dataRiferimento);
+  const mese = Number(dataLocale.slice(5, 7));
+  const riformaAttiva = isRiformaEconomicaAttiva(dataRiferimento);
+
+  // Fino al 15/11/2026 manteniamo ESATTAMENTE il vecchio calcolo retroattivo.
+  // Dal 13/11/2026 in estate (giugno-agosto) il regime auto resta flat 1%.
+  const mesiFlatAuto = riformaAttiva ? [6, 7, 8] : [6, 7];
   let isPeriodoFlat;
   if (modalitaOverride === 'flat') isPeriodoFlat = true;
   else if (modalitaOverride === 'scaglioni') isPeriodoFlat = false;
-  else {
-    const m = new Date().getMonth(); // 0-based
-    isPeriodoFlat = m === 5 || m === 6; // giu(5), lug(6) — art. 7.1.2: flat 1% solo dal 01/06 al 01/08
+  else isPeriodoFlat = mesiFlatAuto.includes(mese);
+
+  if (isPeriodoFlat) return {
+    perc: 1, importo: Number((saldo * 0.01).toFixed(2)),
+    flat: true, marginale: false,
+  };
+
+  if (!riformaAttiva) {
+    // Regolamento storico: percentuale applicata all'INTERO saldo.
+    if (saldo <= 20)  return { perc: 1,  importo: Number((saldo * 0.01).toFixed(2)) };
+    if (saldo <= 40)  return { perc: 2,  importo: Number((saldo * 0.02).toFixed(2)) };
+    if (saldo <= 60)  return { perc: 3,  importo: Number((saldo * 0.03).toFixed(2)) };
+    if (saldo <= 80)  return { perc: 5,  importo: Number((saldo * 0.05).toFixed(2)) };
+    if (saldo <= 100) return { perc: 8,  importo: Number((saldo * 0.08).toFixed(2)) };
+    return                   { perc: 10, importo: Number((saldo * 0.10).toFixed(2)) };
   }
-  if (isPeriodoFlat) return { perc: 1, importo: parseFloat((bilancio * 0.01).toFixed(2)), flat: true };
-  if (bilancio <= 20)  return { perc: 1,  importo: parseFloat((bilancio * 0.01).toFixed(2)) };
-  if (bilancio <= 40)  return { perc: 2,  importo: parseFloat((bilancio * 0.02).toFixed(2)) };
-  if (bilancio <= 60)  return { perc: 3,  importo: parseFloat((bilancio * 0.03).toFixed(2)) };
-  if (bilancio <= 80)  return { perc: 5,  importo: parseFloat((bilancio * 0.05).toFixed(2)) };
-  if (bilancio <= 100) return { perc: 8,  importo: parseFloat((bilancio * 0.08).toFixed(2)) };
-  return               { perc: 10, importo: parseFloat((bilancio * 0.10).toFixed(2)) };
+
+  // Regime NUOVO: ogni aliquota tassa SOLO la quota di saldo nel suo scaglione.
+  const scaglioni = [
+    { fino: 20, aliquota: 1 },
+    { fino: 40, aliquota: 3 },
+    { fino: 60, aliquota: 5 },
+    { fino: 80, aliquota: 8 },
+    { fino: 100, aliquota: 12 },
+    { fino: Infinity, aliquota: 15 },
+  ];
+  let da = 0;
+  let importo = 0;
+  let perc = 0;
+  const dettagli = [];
+  for (const scaglione of scaglioni) {
+    const base = Math.max(0, Math.min(saldo, scaglione.fino) - da);
+    if (base <= 0) break;
+    const impostaFascia = base * scaglione.aliquota / 100;
+    importo += impostaFascia;
+    perc = scaglione.aliquota;
+    dettagli.push({ da, a: Math.min(saldo, scaglione.fino), base, perc, importo: Number(impostaFascia.toFixed(2)) });
+    da = scaglione.fino;
+  }
+  const importoArrotondato = Number(importo.toFixed(2));
+  return {
+    perc, importo: importoArrotondato, flat: false, marginale: true,
+    aliquotaEffettiva: Number((importoArrotondato / saldo * 100).toFixed(2)),
+    dettagli,
+  };
 }
 
-// 'auto' (default, calendario giu-lug) | 'flat' (forza 1% sempre) | 'scaglioni' (forza scaglioni sempre)
+// 'auto' (calendario estivo) | 'flat' (forza 1%) | 'scaglioni' (forza scaglioni)
 export async function getModalitaTassazione() {
   const { data } = await supabase.from('impostazioni').select('valore').eq('chiave', 'modalita_tassazione').limit(1);
   return data?.[0]?.valore || 'auto';
@@ -2681,7 +2792,7 @@ export async function getTassePagate(squadra) {
 
 // Applica la tassa settimanale (domenica alle 23:00)
 export async function applicaTassaSettimana(squadra, bilancioCorrente, dataControllo = null, settimanaLabel = null, modalitaOverride = 'auto') {
-  const { perc, importo, flat } = calcolaTassa(bilancioCorrente, modalitaOverride);
+  const { perc, importo, flat, marginale } = calcolaTassa(bilancioCorrente, modalitaOverride, dataControllo || new Date());
   if (importo <= 0) return { skip: true, motivo: 'Bilancio 0 o negativo' };
 
   const oggi = new Date().toISOString().slice(0, 10);
@@ -2722,8 +2833,10 @@ export async function applicaTassaSettimana(squadra, bilancioCorrente, dataContr
   const nuovoBilancio = parseFloat((bilancioCorrente - importo).toFixed(2));
   await supabase.from('squadre').update({ bilancio: nuovoBilancio }).eq('name', squadra);
   const desc = flat
-    ? `Tassa settimanale 1% flat (bilancio ${bilancioCorrente.toFixed(2)}M) settimana ${wLabel}${modalitaOverride === 'flat' ? ' [flat impostata da admin]' : ''}`
-    : `Tassa settimanale ${perc}% (bilancio ${bilancioCorrente.toFixed(2)}M) settimana ${wLabel}${modalitaOverride === 'scaglioni' ? ' [scaglioni impostati da admin]' : ''}`;
+    ? `Tassa settimanale 1% flat (bilancio ${Number(bilancioCorrente).toFixed(2)}M) settimana ${wLabel}${modalitaOverride === 'flat' ? ' [flat impostata da admin]' : ''}`
+    : marginale
+      ? `Tassa settimanale marginale fino al ${perc}% (bilancio ${Number(bilancioCorrente).toFixed(2)}M) settimana ${wLabel}${modalitaOverride === 'scaglioni' ? ' [scaglioni impostati da admin]' : ''}`
+      : `Tassa settimanale ${perc}% (bilancio ${Number(bilancioCorrente).toFixed(2)}M) settimana ${wLabel}${modalitaOverride === 'scaglioni' ? ' [scaglioni impostati da admin]' : ''}`;
   await supabase.from('movimenti').insert({ squadra, descrizione: desc, uscita: importo, data: oggi });
   return { ok: true, importo, nuovoBilancio };
 }
@@ -4155,6 +4268,9 @@ async function safeUpdateSquadraQuote(squadra, fullFields, fallbackFields = {}) 
 export async function applicaIscrizioneCampionato(squadra, opts = {}) {
   const now = opts.data ? new Date(opts.data) : new Date();
   const stagione = opts.stagione || getStagioneQuota(now);
+  if (Number(stagione.slice(0,4)) >= 2027) {
+    throw new Error('Dal 2027-28 l’iscrizione deve essere applicata dal piano variabile congelato in Control Room.');
+  }
   const scadenza = getScadenzaIscrizioneCampionato(now);
   if (!opts.force && now < scadenza) {
     throw new Error(`L'iscrizione campionato si applica automaticamente dal 31/07 alle 23:59 (${stagione}).`);
@@ -4411,6 +4527,10 @@ export async function sincronizzaQuoteStagione(opts = {}) {
 export async function applicaIscrizioneATutti(opts = {}) {
   const now = opts.data ? new Date(opts.data) : new Date();
   const stagione = opts.stagione || getStagioneQuota(now);
+  if (Number(stagione.slice(0,4)) >= 2027) {
+    // Non sottrarre MAI 30M a testa nel nuovo regime: serve piano verificato e admin.
+    return [];
+  }
   if (!opts.force && now < getScadenzaIscrizioneCampionato(now)) {
     throw new Error(`L'iscrizione campionato ${stagione} si applica automaticamente dal 31/07 alle 23:59.`);
   }
@@ -6720,6 +6840,7 @@ export const rivelaAsta = rivelaECompletaAsta;
 export const confermaTrasferimentoAsta = async () => true;
 
 export function subscribeAsteSvincolati(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('astesvincolati');
   return supabase.channel('aste-svincolati-all')
     .on('postgres_changes', { event: '*', schema: 'public', table: 'aste_svincolati' }, callback)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'offerte_asta' }, callback)
@@ -6915,6 +7036,85 @@ export async function aggiornaStipendioDopoTrasferimento(nomeGiocatore, squadraD
   const nuovoStip = _calcolaStipCorretto(player.quot, player.anni_contratto, player.anni);
   await supabase.from('rosa').update({ stip: nuovoStip }).eq('id', player.id);
   return nuovoStip;
+}
+
+
+// --- RIFORMA 2026: le condizioni vanno registrate una volta sola dopo import listone.
+export async function verificaRiscattiCondizionati() {
+  const { data, error } = await supabase.rpc('riforma_verifica_condizioni');
+  if (error) throw new Error(`Controllo riscatti condizionati fallito: ${error.message}`);
+  return data || [];
+}
+
+export async function getRivenditePattuite() {
+  const { data, error } = await supabase.from('riforma_rivendite').select('*');
+  if (error) throw error;
+  return data || [];
+}
+
+// Simulazione iscrizione: tetti rigidi e ribilanciamento a somma esattamente 240M.
+// Valori in centesimi, così non compaiono 239.99 o 240.01 da floating point.
+export function calcolaPianoIscrizione(squadre, classifica, rosa) {
+  if (squadre.length !== 8) throw new Error('Servono esattamente otto squadre');
+  const rank = [...classifica].sort((x,y) => Number(y.pt||0)-Number(x.pt||0) || Number(y.pt_totali||0)-Number(x.pt_totali||0));
+  const posizione = Object.fromEntries(rank.map((r,i) => [r.squadra,i+1]));
+  if (Object.keys(posizione).length !== 8 || squadre.some(s=>!posizione[s.name]))
+    throw new Error('Classifica finale incompleta: servono tutte le 8 squadre prima di congelare le quote');
+  const valori = Object.fromEntries(squadre.map(s=>[s.name,0]));
+  for (const p of rosa) {
+    // Per i prestiti conta il proprietario del cartellino, non il ricevente temporaneo.
+    const owner = p.in_prestito && p.squadra_originale ? p.squadra_originale : p.squadra;
+    if (owner in valori) valori[owner] += Number(p.quot_reale ?? p.quot ?? 0);
+  }
+  const media = Object.values(valori).reduce((a,b)=>a+b,0)/8;
+  if (media<=0) throw new Error('Valore medio rosa nullo: importa prima le quotazioni reali');
+  const rows=squadre.map(s=>({squadra:s.name,posizione:posizione[s.name],valoreRosa:Math.round(valori[s.name]*100)/100,
+    quotaRaw:30+45*(valori[s.name]/media-1)+1.5*(4.5-posizione[s.name])}));
+  // Proiezione al simplesso limitato [15,45], mantenendo per quanto possibile i differenziali.
+  // Calcolo deterministico in centesimi: partenza 30M tutti + 12000 centesimi redistribuiti.
+  const target=24000, min=1500,max=4500;
+  let low=-10000, high=10000;
+  for(let j=0;j<90;j++) {
+    const mid=(low+high)/2;
+    const sum=rows.reduce((sum,r)=>sum+Math.max(min,Math.min(max,Math.round(r.quotaRaw*100+mid))),0);
+    if(sum<target)low=mid; else high=mid;
+  }
+  const quotas=rows.map(r=>Math.max(min,Math.min(max,Math.round(r.quotaRaw*100+high))));
+  let delta=target-quotas.reduce((a,b)=>a+b,0);
+  let tries=0;
+  while(delta!==0 && tries++<1000) {
+    for(let i=0;i<quotas.length && delta!==0;i++) {
+      if(delta>0 && quotas[i]<max) {quotas[i]++;delta--;}
+      else if(delta<0 && quotas[i]>min) {quotas[i]--;delta++;}
+    }
+  }
+  if(delta) throw new Error('Impossibile riequilibrare le quote a 240M');
+  return rows.map((r,i)=>({...r,quota:quotas[i]/100}));
+}
+
+export async function getAnteprimaPianoIscrizione() {
+  const [{data:squadre,error:e1},{data:classifica,error:e2},{data:rosa,error:e3}]=await Promise.all([
+    supabase.from('squadre').select('name'),
+    supabase.from('classifica').select('squadra,pt,pt_totali'),
+    supabase.from('rosa').select('squadra,squadra_originale,in_prestito,quot_reale,quot'),
+  ]);
+  if(e1||e2||e3) throw e1||e2||e3;
+  return calcolaPianoIscrizione(squadre||[],classifica||[],rosa||[]);
+}
+export async function salvaPianoIscrizione(stagione, quote) {
+  const {data,error}=await supabase.rpc('riforma_salva_piano',{p_stagione:stagione,p_quote:quote});
+  if(error) throw error;
+  return data;
+}
+export async function applicaPianoIscrizione(stagione) {
+  const {data,error}=await supabase.rpc('riforma_applica_piano',{p_stagione:stagione});
+  if(error) throw error;
+  return data;
+}
+export async function getPianiIscrizione() {
+  const {data,error}=await supabase.from('riforma_piani_iscrizione').select('*').order('stagione',{ascending:false});
+  if(error) throw error;
+  return data||[];
 }
 
 // ─── BONUS TRATTATIVA ────────────────────────────────────────────────────────
@@ -7357,12 +7557,12 @@ export async function uploadNotiziaImmagine(file, path) {
   const { data: { publicUrl: thumb } } = supabase.storage.from('notizie-immagini').getPublicUrl(thumbPath);
   return { full, thumb };
 }
-export function subscribeNotizie(callback) { return supabase.channel('notizie-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'notizie' }, callback).subscribe(); }
+export function subscribeNotizie(callback) { if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('notizie'); return supabase.channel('notizie-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'notizie' }, callback).subscribe(); }
 export async function getCommenti(notiziaId) { const { data, error } = await supabase.from('commenti_notizie').select('*').eq('notizia_id', notiziaId).order('created_at', { ascending: true }); if (error) throw error; return data || []; }
 export async function insertCommento({ notiziaId, autore, squadra, testo, parentCommentId = null }) { const { data, error } = await supabase.from('commenti_notizie').insert({ notizia_id: notiziaId, autore, squadra, testo, parent_comment_id: parentCommentId }).select().single(); if (error) throw error; return data; }
 export async function updateCommento(id, testo) { const { data, error } = await supabase.from('commenti_notizie').update({ testo, updated_at: new Date().toISOString() }).eq('id', id).select().single(); if (error) throw error; return data; }
 export async function deleteCommento(id) { const { error } = await supabase.from('commenti_notizie').delete().eq('id', id); if (error) throw error; }
-export function subscribeCommenti(notiziaId, callback) { return supabase.channel(`commenti-${notiziaId}`).on('postgres_changes', { event: '*', schema: 'public', table: 'commenti_notizie', filter: `notizia_id=eq.${notiziaId}` }, callback).subscribe(); }
+export function subscribeCommenti(notiziaId, callback) { if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('commenti'); return supabase.channel(`commenti-${notiziaId}`).on('postgres_changes', { event: '*', schema: 'public', table: 'commenti_notizie', filter: `notizia_id=eq.${notiziaId}` }, callback).subscribe(); }
 // ─── ADMIN CONTROL ROOM — EXTRA BULK OPERATIONS ──────────────────────────────
 
 // Mercato override (stored in impostazioni table)
@@ -7752,6 +7952,7 @@ export async function nascondiNotifica(notificaId, squadra) {
 }
 
 export function subscribeNotificheApp(callback) {
+  if (REALTIME_SAFE_MODE) return disabledRealtimeChannel('notificheapp');
   return supabase.channel('notifiche-app-changes')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifiche_app' }, callback)
     .subscribe();
@@ -8170,4 +8371,26 @@ export async function getTorneo(chiave) {
 }
 export async function setTorneo(chiave, obj) {
   await supabase.from('impostazioni').upsert({ chiave, valore: JSON.stringify(obj) }, { onConflict: 'chiave' });
+}
+
+// --- RIFORMA: il diritto nasce al riscatto, viene esercitato dalla squadra cedente.
+export async function getRicompreDisponibili() {
+  const { data,error }=await supabase.from('riforma_ricompre').select('*').order('esercitabile_fino');
+  if(error) throw error;
+  return data||[];
+}
+export async function esercitaRicompra(trattativaId) {
+  const {data:r}=await supabase.from('riforma_ricompre').select('*').eq('trattativa_id',trattativaId).single();
+  if(!r) throw new Error('Diritto di ricompra non trovato');
+  const {data:players,error:e}=await supabase.from('rosa').select('*').eq('squadra',r.club_riscattante).ilike('nome',r.giocatore).limit(1);
+  if(e||!players?.length) throw e||new Error('Giocatore non trovato nella rosa riscattante');
+  await assertRosaDopoAggiunta(r.cedente_originario,players[0]);
+  const sc=await _calcolaSalaryCapSquadra(r.cedente_originario);
+  if(sc.negativo) throw new Error(`Salary cap negativo per ${r.cedente_originario}`);
+  await checkEAggiornaPassaggi(r.giocatore,r.cedente_originario,'cessione',{soloControllo:true});
+  const {data,error}=await supabase.rpc('riforma_esercita_ricompra',{p_trattativa_id:trattativaId});
+  if(error) throw error;
+  try { await checkEAggiornaPassaggi(r.giocatore,r.cedente_originario,'cessione'); }
+  catch(e) { console.error('Ricompra riuscita, ma contatore passaggi da verificare:',e); }
+  return data;
 }
