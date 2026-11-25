@@ -5124,7 +5124,7 @@ export async function getStatoGuadagniGiornata() {
   const stagioneInizio = `${startYear}-06-01`;
   const { data: squadre } = await supabase.from('squadre').select('name');
   const { data: movs } = await supabase.from('movimenti')
-    .select('squadra, descrizione, data, created_at')
+    .select('squadra, descrizione, data, created_at, entrata, uscita')
     .ilike('descrizione', 'Guadagno giornata%')
     .gte('data', stagioneInizio)
     .order('data', { ascending: false })
@@ -5135,7 +5135,11 @@ export async function getStatoGuadagniGiornata() {
     if (bySquadra[m.squadra]) continue; // già trovato il movimento più recente di questa squadra
     const match = (m.descrizione || '').match(/Guadagno giornata\s+(\d+)/i);
     if (!match) continue;
-    bySquadra[m.squadra] = { giornata: Number(match[1]), data: m.data };
+    bySquadra[m.squadra] = {
+      giornata: Number(match[1]),
+      data: m.data,
+      guadagnoNetto: Number(m.entrata || 0) - Number(m.uscita || 0),
+    };
   }
 
   const maxGiornataLega = Math.max(0, ...Object.values(bySquadra).map(x => x.giornata));
@@ -5145,6 +5149,7 @@ export async function getStatoGuadagniGiornata() {
       squadra: sq.name,
       ultimaGiornata: info?.giornata ?? null,
       data: info?.data ?? null,
+      guadagnoNetto: info?.guadagnoNetto ?? null,
       inRitardo: maxGiornataLega > 0 && (info?.giornata ?? 0) < maxGiornataLega,
     };
   }).sort((a, b) => (b.ultimaGiornata || 0) - (a.ultimaGiornata || 0));
