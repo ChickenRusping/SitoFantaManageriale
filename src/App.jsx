@@ -10969,7 +10969,16 @@ function ChiamataCard({ chiamateGiocatore, mySquadra, isAdmin, onRefresh, aste, 
   const scadutaInteresse = new Date() > scadInt;
 
   const astaAttiva    = aste?.find(a => a.giocatore === primaria.giocatore && a.stato === 'raccolta_offerte');
-  const astaAssegnata = aste?.find(a => a.giocatore === primaria.giocatore && a.stato === 'assegnata');
+  const chiamataInAsta = chiamateGiocatore.find(
+    c => c.stato === 'in_asta' && c.asta_id
+  );
+  const astaAssegnata = chiamataInAsta
+    ? aste?.find(
+        a =>
+          String(a.id) === String(chiamataInAsta.asta_id) &&
+          a.stato === 'assegnata'
+      )
+    : null;
   const isCandidatoVivaio = primaria.anni <= 23 && primaria.quot <= 3;
   const vivaioAperto = isVivaioAcquistiAperti();
 
