@@ -14215,6 +14215,11 @@ function AdminControlRoomPage({ teams }) {
                         <div style={{ fontSize: 12, fontWeight: 800, color: sq.inRitardo ? '#ef4444' : '#10b981', fontFamily: "'Bebas Neue',sans-serif" }}>
                           {sq.ultimaGiornata != null ? `G${sq.ultimaGiornata}` : '— nessuna'}
                         </div>
+                        {sq.guadagnoNetto != null && (
+                          <div style={{ fontSize: 10, fontWeight: 700, color: sq.guadagnoNetto < 0 ? '#ef4444' : '#10b981', marginTop: 2 }}>
+                            Netto: {sq.guadagnoNetto > 0 ? '+' : ''}{sq.guadagnoNetto.toFixed(2)}M
+                          </div>
+                        )}
                         {sq.data && <div style={{ fontSize: 9, color: '#666' }}>{sq.data}</div>}
                         {sq.inRitardo && <div style={{ fontSize: 9, color: '#ef4444', fontWeight: 700, marginTop: 2 }}>⚠ In ritardo</div>}
                       </div>
