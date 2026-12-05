@@ -262,9 +262,10 @@ export async function runRosaMaintenance({ force = false } = {}) {
 // Riepilogo leggero di TUTTE le rose in un'unica query (niente side-effect
 // vivaio/prestiti per squadra): usato per pagine di overview multi-squadra
 // dove servono solo i campi necessari al calcolo del Salary Cap.
-export async function getRosaLeggeraTutte() {
+export async function getRosaLeggeraTutte({ throwOnError = false } = {}) {
   const { data, error } = await supabase.from('rosa')
     .select('squadra, quot, anni_contratto, anni, in_vivaio');
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -273,10 +274,11 @@ export async function getRosaLeggeraTutte() {
 // (niente statistiche gol/assist/rigori/ammonizioni, niente side-effect
 // vivaio/prestiti): pensata per ridurre l'egress nelle pagine dove non
 // servono i dati completi di getRosa, non per sostituirla ovunque.
-export async function getRosaLight(squadra) {
+export async function getRosaLight(squadra, { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('rosa')
     .select('id, nome, ruolo, anni, quot, quot_reale, media_fantavoto, stip, clausola, anni_contratto, in_vivaio, in_prestito, cedibile_stato')
     .eq('squadra', squadra).order('ruolo');
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -407,11 +409,12 @@ export async function impostaCedibile(giocatoreId, stato, richiesta = null) {
   }
 }
 
-export async function getGiocatoriCedibili() {
+export async function getGiocatoriCedibili({ throwOnError = false } = {}) {
   const { data, error } = await supabase.from('rosa')
     .select('id, nome, squadra, ruolo, anni, quot, stip, clausola, squadra_serie_a, cedibile_stato, cedibile_richiesta')
     .not('cedibile_stato', 'is', null).eq('in_vivaio', false)
     .order('squadra', { ascending: true }).order('nome', { ascending: true });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -812,8 +815,8 @@ function isFPFEscluso(descrizione) {
 }
 
 // Carica movimenti nel semestre FPF con flag isEscluso già calcolato
-export async function getMovimentiFPF(squadra, inizioStr, fineStr) {
-  const { data } = await supabase
+export async function getMovimentiFPF(squadra, inizioStr, fineStr, { throwOnError = false } = {}) {
+  const { data, error } = await supabase
     .from('movimenti')
     .select('id, data, descrizione, entrata, uscita')
     .eq('squadra', squadra)
@@ -821,6 +824,7 @@ export async function getMovimentiFPF(squadra, inizioStr, fineStr) {
     .lte('data', fineStr)
     .order('data', { ascending: false });
 
+  if (error && throwOnError) throw error;
   return (data || []).map(m => {
     const manuale = (m.descrizione || '').startsWith('[~FPF]');
     const escluso = isFPFEscluso(m.descrizione);
@@ -935,14 +939,16 @@ export async function getContrattiInScadenza(squadra) {
 
 // ─── CLUB IDENTITY ────────────────────────────────────────────────────────────
 
-export async function getClubIdentity(squadra) {
-  const { data } = await supabase.from('club_identity').select('*').eq('squadra', squadra).limit(1);
+export async function getClubIdentity(squadra, { throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('club_identity').select('*').eq('squadra', squadra).limit(1);
+  if (error && throwOnError) throw error;
   return data?.[0] ?? null;
 }
 
 // Fetch tutte le identity in un colpo solo (per arricchire mergedTeams con stemmi)
-export async function getAllClubIdentities() {
+export async function getAllClubIdentities({ throwOnError = false } = {}) {
   const { data, error } = await supabase.from('club_identity').select('squadra, stemma_url, stemma_thumb_url, maglia_casa_url, maglia_trasferta_url, maglia_terza_url');
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data || [];
 }
@@ -1066,8 +1072,9 @@ export function subscribeObiettivi(squadra, callback) {
 // ─── LISTA DESIDERI ─────────────────────────────────────────────────────────
 // Personale per squadra: nessun altro presidente (né l'admin) può leggerla.
 
-export async function getListaDesideri(squadra) {
+export async function getListaDesideri(squadra, { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('lista_desideri').select('*').eq('squadra', squadra).order('created_at', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -1098,8 +1105,9 @@ export function subscribeListaDesideri(squadra, callback) {
 // ─── TRATTATIVE ───────────────────────────────────────────────────────────────
 // Tabella: trattative (sostituisce/estende offerte con logica regolamento)
 
-export async function getTrattative() {
+export async function getTrattative({ throwOnError = false } = {}) {
   const { data, error } = await supabase.from('trattative').select('*').order('created_at', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -1189,8 +1197,9 @@ export function subscribeTrattative(callback) {
 }
 
 // ─── ASTE ─────────────────────────────────────────────────────────────────────
-export async function getAste() {
+export async function getAste({ throwOnError = false } = {}) {
   const { data, error } = await supabase.from('aste').select('*').order('created_at', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -2039,10 +2048,11 @@ export async function resetPassaggiSessione() {
 // ── Notifiche offerta — calcola scadenze risposta (art. 5.3) ─────────────────
 // Restituisce per ogni offerta in attesa quanto tempo rimane e la penalità attuale
 // Numero offerte che richiedono risposta da mySquadra
-export async function getOfferteInAttesa(mySquadra) {
+export async function getOfferteInAttesa(mySquadra, { throwOnError = false } = {}) {
   const perSquadra = lato => supabase.from('trattative').select('*')
     .in('stato', ['in attesa', 'in_attesa', 'controproposta']).eq(lato, mySquadra);
   const [cedente, acquirente] = await Promise.all([perSquadra('a_squadra'), perSquadra('da_squadra')]);
+  if (throwOnError && (cedente.error || acquirente.error)) throw cedente.error || acquirente.error;
   return [...(cedente.data || []), ...(acquirente.data || [])]
     .filter(t => t.opzione_53_scade_at
       ? t.da_squadra === mySquadra && Date.parse(t.opzione_53_scade_at) > Date.now()
@@ -2084,20 +2094,22 @@ export function subscribeClausole(squadra, callback) {
 }
 
 // Rosa in prestito attivi
-export async function getPrestitiAttivi(squadra) {
+export async function getPrestitiAttivi(squadra, { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('rosa').select('*')
     .eq('in_prestito', true)
     .or(`squadra.eq.${squadra},squadra_originale.eq.${squadra}`);
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
 
 // ─── CLASSIFICA ───────────────────────────────────────────────────────────────
-export async function getClassifica() {
+export async function getClassifica({ throwOnError = false } = {}) {
   const { data, error } = await supabase
     .from('classifica')
     .select('*')
     .order('pt', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -2127,10 +2139,11 @@ export function subscribeClassifica(callback) {
 
 // ─── SVINCOLI ────────────────────────────────────────────────────────────────
 
-export async function getSvincoli(squadra) {
+export async function getSvincoli(squadra, { throwOnError = false } = {}) {
   const q = supabase.from('svincoli').select('*').order('data_svincolo', { ascending: false });
   if (squadra) q.eq('squadra', squadra);
   const { data, error } = await q;
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -2792,9 +2805,10 @@ export function isTassaAttiva() {
   return true;
 }
 
-export async function getTassePagate(squadra) {
+export async function getTassePagate(squadra, { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('tasse_settimanali')
     .select('*').eq('squadra', squadra).order('data_controllo', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -3209,29 +3223,33 @@ export async function getFairSpending(squadra) {
 
 // ─── ALLENATORI CARTE (art. 9) ────────────────────────────────────────────────
 
-export async function getAllenatori(stagione = getStagioneQuota()) {
+export async function getAllenatori(stagione = getStagioneQuota(), { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('allenatori_carte')
     .select('*').eq('stagione', stagione).order('nome');
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
 
-export async function getAllenatoreBySquadra(squadra, stagione = getStagioneQuota()) {
-  const { data } = await supabase.from('allenatori_carte')
+export async function getAllenatoreBySquadra(squadra, stagione = getStagioneQuota(), { throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('allenatori_carte')
     .select('*').eq('squadra', squadra).eq('stagione', stagione).limit(1);
+  if (error && throwOnError) throw error;
   return data?.[0] ?? null;
 }
 
-export async function getObiettiviCarta(allenatore, stagione = getStagioneQuota()) {
+export async function getObiettiviCarta(allenatore, stagione = getStagioneQuota(), { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('obiettivi_carte')
     .select('*').eq('allenatore', allenatore).eq('stagione', stagione).order('ordine');
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
 
-export async function getProgressoObiettivi(squadra, stagione = getStagioneQuota()) {
+export async function getProgressoObiettivi(squadra, stagione = getStagioneQuota(), { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('progresso_obiettivi')
     .select('*, obiettivi_carte(*)').eq('squadra', squadra).eq('stagione', stagione);
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -3424,9 +3442,10 @@ export async function incassaObiettiviFinali(squadra, stagione = getStagioneQuot
   return { totale: parseFloat(tot.toFixed(2)) };
 }
 
-export async function getModuloTracker(squadra, stagione = getStagioneQuota()) {
+export async function getModuloTracker(squadra, stagione = getStagioneQuota(), { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('moduli_allenatore_tracker')
     .select('*').eq('squadra', squadra).eq('stagione', stagione).order('giornata');
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data || [];
 }
@@ -3472,16 +3491,17 @@ export async function scegliAllenatore(squadra, nomeAllenatore, bilancioAttuale)
 }
 
 // Calcola FPF (netto speso semestre corrente) per tutte le squadre in un colpo solo
-export async function getFpfTutteSquadre() {
+export async function getFpfTutteSquadre({ throwOnError = false } = {}) {
   const sem = getSemestreCorrente();
   const inizio = sem.inizioStr;
   const fine   = sem.fineStr;
 
-  const { data: movs } = await supabase.from('movimenti')
+  const { data: movs, error } = await supabase.from('movimenti')
     .select('squadra, descrizione, entrata, uscita, data')
     .gte('data', inizio)
     .lte('data', fine);
 
+  if (error && throwOnError) throw error;
   if (!movs) return {};
   const map = {};
   for (const m of movs) {
@@ -3516,9 +3536,10 @@ export async function getFpfSquadra(squadra) {
 }
 
 // Salary cap allenatore: aggiunge 5M fissi al SC se la squadra ha una carta allenatore
-export async function getSCAllenatore(squadra) {
-  const { data } = await supabase.from('allenatori_carte')
+export async function getSCAllenatore(squadra, { throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('allenatori_carte')
     .select('stipendio_sc').eq('squadra', squadra).limit(1);
+  if (error && throwOnError) throw error;
   return Number(data?.[0]?.stipendio_sc || 0);
 }
 
@@ -3584,17 +3605,19 @@ async function _getSalaryCapInvestimenti(squadra, stagione = getStagioneQuota(ne
 
 // Tutte le squadre con SuperClub attivo in una sola query, per le pagine di
 // overview multi-squadra (evita N query, una per squadra).
-export async function getSquadreConSuperClub(stagione = getStagioneQuota(new Date())) {
-  const { data } = await supabase.from('investimenti')
+export async function getSquadreConSuperClub(stagione = getStagioneQuota(new Date()), { throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('investimenti')
     .select('squadra').eq('nome', 'SuperClub').eq('attivo', true).eq('stagione', stagione);
+  if (error && throwOnError) throw error;
   return new Set((data || []).map(r => r.squadra));
 }
 
 // Tutte le squadre con Deroga U-21 attiva e ancora in finestra (fino al 01/06),
 // in una sola query, per le pagine di overview multi-squadra.
-export async function getSquadreConDerogaU21(stagione = getStagioneQuota(new Date())) {
-  const { data } = await supabase.from('investimenti')
+export async function getSquadreConDerogaU21(stagione = getStagioneQuota(new Date()), { throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('investimenti')
     .select('squadra').eq('nome', 'Deroga U-21').eq('attivo', true).eq('stagione', stagione);
+  if (error && throwOnError) throw error;
   const date = new Date();
   const start = stagioneStartYear(date);
   const fine = new Date(start + 1, 5, 1, 0, 0, 0, 0);
@@ -3625,7 +3648,7 @@ function _calcolaClausolaConSet(squadra, quot, squadreConClausolaSegreta) {
   const moltiplicatore = squadreConClausolaSegreta.has(squadra) ? 2.0 : 1.75;
   return parseFloat((Number(quot || 0) * moltiplicatore).toFixed(2));
 }
-export async function getEffettiInvestimenti(squadra, stagione = getStagioneQuota(new Date())) {
+export async function getEffettiInvestimenti(squadra, stagione = getStagioneQuota(new Date()), { throwOnError = false } = {}) {
   const date = new Date();
   const nomi = ['Settore Giovanile Avanzato', 'SuperClub', 'Deroga U-21', 'Clausola Segreta'];
   const { data, error } = await supabase.from('investimenti')
@@ -3633,6 +3656,7 @@ export async function getEffettiInvestimenti(squadra, stagione = getStagioneQuot
     .eq('squadra', squadra)
     .eq('attivo', true)
     .in('nome', nomi);
+  if (error && throwOnError) throw error;
   if (error) return { vivaioLimit: 2, scBonusInvestimenti: 0, derogaU21: false, clausolaSegreta: false, clausolaMoltiplicatore: 1.75 };
 
   const rows = data || [];
@@ -3659,10 +3683,11 @@ export async function getEffettiInvestimenti(squadra, stagione = getStagioneQuot
   };
 }
 
-export async function getInvestimenti(squadra, stagione = getStagioneQuota(new Date())) {
+export async function getInvestimenti(squadra, stagione = getStagioneQuota(new Date()), { throwOnError = false } = {}) {
   const { data, error } = await supabase.from('investimenti')
     .select('*').eq('squadra', squadra).eq('stagione', stagione)
     .order('data_acquisto', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -4134,10 +4159,11 @@ export async function countRecidive(squadra, codiceTipo, stagione = getStagioneQ
 
 // ─── PREMI (art. 12) ─────────────────────────────────────────────────────────
 
-export async function getPremi(stagione) {
+export async function getPremi(stagione, { throwOnError = false } = {}) {
   const q = supabase.from('premi').select('*').order('posizione', { ascending: true });
   if (stagione) q.eq('stagione', stagione);
   const { data, error } = await q;
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -5270,11 +5296,12 @@ export async function logAzione({ utente, squadraUtente = null, azione, entita, 
   }
 }
 
-export async function getAuditLog({ limit = 100, squadra = null, azione = null } = {}) {
+export async function getAuditLog({ limit = 100, squadra = null, azione = null } = {}, { throwOnError = false } = {}) {
   let q = supabase.from('audit_log').select('*').order('timestamp', { ascending: false }).limit(limit);
   if (squadra) q = q.eq('squadra', squadra);
   if (azione)  q = q.eq('azione', azione);
   const { data, error } = await q;
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -5746,12 +5773,13 @@ export function filtraVivaioCandidati(freeAgents) {
 }
 // ─── SVINCOLATI DB (art. 3.6, sostituisce FREE_AGENTS statico) ───────────────
 
-export async function getSvincolatiDB(stagione = getStagioneQuota()) {
+export async function getSvincolatiDB(stagione = getStagioneQuota(), { throwOnError = false } = {}) {
   const { data, error } = await supabase
     .from('svincolati')
     .select('*')
     .eq('stagione', stagione)
     .order('quot', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -6126,10 +6154,11 @@ export function getFinestraChiamate() {
 
 // ─── ASTE SVINCOLATI / VIVAIO (art. 6.3) ─────────────────────────────────────
 
-export async function getAsteSvincolati(filtroStato = null) {
+export async function getAsteSvincolati(filtroStato = null, { throwOnError = false } = {}) {
   let q = supabase.from('aste_svincolati').select('*').order('created_at', { ascending: false });
   if (filtroStato) q = q.eq('stato', filtroStato);
-  const { data } = await q;
+  const { data, error } = await q;
+  if (error && throwOnError) throw error;
   return data || [];
 }
 
@@ -6851,13 +6880,14 @@ export function subscribeAsteSvincolati(callback) {
 
 // ─── LISTONE (database 2 — tutti i giocatori) ────────────────────────────────
 
-export async function getListone() {
+export async function getListone({ throwOnError = false } = {}) {
   // Colonne effettivamente usate dal Listone (evita di scaricare gol_subiti,
   // rigori_calciati, autogol, numero, updated_at per ~650 righe ad ogni caricamento).
   const { data, error } = await supabase
     .from('listone')
     .select('id, nome, ruolo, anni, squadra_serie_a, fanta_squadra, quot, salario, clausola, fuori_lista, partite_voto, media_voto, media_fantavoto, gol_fatti, assist, ammonizioni, espulsioni, rigori_parati, rigori_segnati, rigori_sbagliati')
     .order('quot', { ascending: false });
+  if (error && throwOnError) throw error;
   if (error) return [];
   return data;
 }
@@ -7140,7 +7170,7 @@ export async function getBonusTrattativa(trattativaId) {
 // di N): usata dalla pagina Mercato che altrimenti farebbe una query per ogni
 // trattativa visibile ad ogni refresh (anche in risposta a un realtime event
 // scatenato da un'azione di un altro utente).
-export async function getBonusTrattativeBatch(trattativaIds) {
+export async function getBonusTrattativeBatch(trattativaIds, { throwOnError = false } = {}) {
   const ids = (trattativaIds || []).filter(Boolean);
   if (!ids.length) return {};
   const { data, error } = await supabase
@@ -7148,6 +7178,7 @@ export async function getBonusTrattativeBatch(trattativaIds) {
     .select('*')
     .in('trattativa_id', ids);
   if (error) {
+    if (throwOnError) throw error;
     console.warn('getBonusTrattativeBatch error:', error.message);
     return {};
   }
@@ -7536,8 +7567,9 @@ export function subscribeCommenti(notiziaId, callback) { if (REALTIME_SAFE_MODE)
 // ─── ADMIN CONTROL ROOM — EXTRA BULK OPERATIONS ──────────────────────────────
 
 // Mercato override (stored in impostazioni table)
-export async function getMercatoOverride() {
-  const { data } = await supabase.from('impostazioni').select('valore').eq('chiave', 'mercato_override').limit(1);
+export async function getMercatoOverride({ throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('impostazioni').select('valore').eq('chiave', 'mercato_override').limit(1);
+  if (error && throwOnError) throw error;
   return data?.[0]?.valore ?? null; // null=auto, 'aperto', 'chiuso'
 }
 
@@ -7558,8 +7590,9 @@ export async function setMercatoOverride(valore) {
 //             subito all'unico interessato, come nel normale)
 // Default 'normale' se non è mai stata impostata (nessuna migrazione richiesta:
 // la chiave semplicemente non esiste finché un admin non la cambia).
-export async function getModalitaSvincolati() {
-  const { data } = await supabase.from('impostazioni').select('valore').eq('chiave', 'modalita_svincolati').limit(1);
+export async function getModalitaSvincolati({ throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('impostazioni').select('valore').eq('chiave', 'modalita_svincolati').limit(1);
+  if (error && throwOnError) throw error;
   return data?.[0]?.valore || 'normale';
 }
 
@@ -8334,8 +8367,9 @@ export async function setStagioneLabel(label) {
 }
 
 // ─── TORNEI (Coppa Italia + Supercoppa) ──────────────────────────────────────
-export async function getTorneo(chiave) {
-  const { data } = await supabase.from('impostazioni').select('valore').eq('chiave', chiave).limit(1);
+export async function getTorneo(chiave, { throwOnError = false } = {}) {
+  const { data, error } = await supabase.from('impostazioni').select('valore').eq('chiave', chiave).limit(1);
+  if (error && throwOnError) throw error;
   if (!data?.[0]?.valore) return null;
   try { return JSON.parse(data[0].valore); } catch { return null; }
 }

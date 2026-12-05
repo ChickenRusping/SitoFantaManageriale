@@ -1,5 +1,9 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo } from "react";
-import { BrowserRouter, Routes, Route, useNavigate, useLocation, useParams, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate, useLocation, useParams, Navigate, Link } from "react-router-dom";
+import { LeagueBrand, LeagueLockup, ServiceScreen } from "./ServiceScreen.jsx";
+import { useOnlineStatus, withStartupDeadline } from "./service-status.js";
+import { PageLoading } from "./PageLoading.jsx";
+import { hasPendingPageData, usePageData } from "./page-data.js";
 
 // ─── STAGIONE / BIENNIO DINAMICI ─────────────────────────────────────────────
 // Il cambio avviene automaticamente il 01/06 di ogni anno.
@@ -216,6 +220,8 @@ function useDeadlineWatcher(onDeadlineScattata) {
 }
 
 const _pendingFetches = new Map();
+const STRICT_READ = { throwOnError: true };
+const EMPTY_ROWS = [];
 async function cachedFetch(key, fetcher, ttl = 600000) {
   const cached = cacheGet(key);
   if (cached !== null) return cached;
@@ -231,6 +237,12 @@ async function cachedFetch(key, fetcher, ttl = 600000) {
   finally {
     if (_pendingFetches.get(key) === request) _pendingFetches.delete(key);
   }
+}
+
+// Mantiene l'invalidazione per prefisso e isola le letture che propagano gli
+// errori dalle vecchie letture che possono salvare un array vuoto in cache.
+function cachedPageRead(key, fetcher, ttl) {
+  return cachedFetch(key + '_page', () => withStartupDeadline(fetcher()), ttl);
 }
 
 // Accorpa raffiche Realtime ravvicinate e impedisce due refresh concorrenti
@@ -279,11 +291,11 @@ import { SURFACE, BRAND, SEMANTIC, FIELD } from "./design-system.js";
 import { IconHome, IconShield, IconTrophy, IconMarket, IconMore, IconAdmin, IconChevronRight, IconArchive, IconRefresh, IconPlus, IconEdit, IconTrash, IconClose, IconSearch, IconBack } from "./components/ui/Icons.jsx";
 import { ProgressBar } from "./components/ui/ProgressBar.jsx";
 import { HeroSurface } from "./components/ui/Surface.jsx";
-import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getObiettivi, subscribeObiettivi, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
+import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
   getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, applicaQuoteAutomatiche, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaTop5Aggiornamenti, calcolaAnteprimaAggiornamentoQuote, applicaAggiornamentoQuote, applicaTop5Rialzo, applicaTop5Ribasso, isFinestraRibasso, getAggiornamenti, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
   // Nuove funzioni mercato
   getListone, importListoneDaExcel, aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento, getStoricoQuotazioni, getConflittiListone,
-  getBonusTrattativa, getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, verificaRiscattiCondizionati, getLabelBonus,
+  getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, verificaRiscattiCondizionati, getLabelBonus,
   getAnteprimaPianoIscrizione, salvaPianoIscrizione, applicaPianoIscrizione, getPianiIscrizione, getRicompreDisponibili, esercitaRicompra, getProssimaAperturaMercato,
   getNotizie, insertNotizia, updateNotizia, deleteNotizia, togglePinnata, toggleReaction, uploadNotiziaImmagine, subscribeNotizie,
   getCommenti, insertCommento, updateCommento, deleteCommento, subscribeCommenti,
@@ -1763,13 +1775,8 @@ function AltroHubPage({ navigate, isAdmin, profile }) {
   );
 }
 
-function SquadrePage({ onSelectTeam, teams = TEAMS, profile }) {
+function SquadrePage({ onSelectTeam, teams = TEAMS, profile, fpfRead, identitiesRead }) {
   const mySquadra = profile?.squadra;
-
-  const [roseCountMap, setRoseCountMap] = useState({});
-  const [u21CountMap, setU21CountMap] = useState({});
-  const [scLiveMap, setScLiveMap] = useState({});
-  const [capLimiteMap, setCapLimiteMap] = useState({});
 
   // Griglia unica per tutte le squadre (nessuna divisione tua rosa / altre):
   // 2 colonne anche sul mobile più stretto per vedere tutti gli 8 badge in
@@ -1792,44 +1799,29 @@ function SquadrePage({ onSelectTeam, teams = TEAMS, profile }) {
     return () => window.removeEventListener("resize", handler);
   }, []);
 
-  // Batch load: rosa counts + scLive (rosa + staff allenatore) + allenatori.
-  // Un'unica query per tutte le rose (niente N+1 per squadra) + una per gli allenatori.
-  const teamNamesKey = teams.map(t => t.name).join(',');
-  useEffect(() => {
-    if (!teams.length) return;
-    Promise.all([
-      // TTL breve: questa chiave aggregata non viene invalidata dai singoli
-      // cacheInvalidate('rosa_'+squadra) sparsi nel codice (pattern-match per
-      // prefisso), quindi si affida a un refresh naturale entro 1 minuto.
-      cachedFetch('rosa_leggera_tutte', () => getRosaLeggeraTutte(), 60000),
-      getAllenatori(STAGIONE_CORRENTE),
-      getSquadreConSuperClub(STAGIONE_CORRENTE),
-    ]).then(([rosaTutte, allCoaches, squadreSuperClub]) => {
-      const scAllenatoreMap = {};
-      (allCoaches || []).forEach(a => {
-        if (!a.squadra) return;
-        scAllenatoreMap[a.squadra] = Number(a.stipendio_sc || 0);
-      });
+  const loadSquadreDetails = useCallback(read => Promise.all([
+    read(() => cachedPageRead('rosa_leggera_tutte', () => getRosaLeggeraTutte(STRICT_READ), 60000)),
+    read(() => getAllenatori(STAGIONE_CORRENTE, STRICT_READ)),
+    read(() => getSquadreConSuperClub(STAGIONE_CORRENTE, STRICT_READ)),
+  ]), []);
+  const detailsRead = usePageData(3, loadSquadreDetails);
+  const sources = [detailsRead, fpfRead, identitiesRead];
+  if (hasPendingPageData(...sources)) return <PageLoading name="Squadre" code="SQUADRE" sources={sources} />;
 
-      const counts = {}, u21s = {}, scs = {}, caps = {};
-      teams.forEach(t => {
-        counts[t.name] = 0; u21s[t.name] = 0; scs[t.name] = 0;
-        caps[t.name] = 75 + Number(t.scBonusObiettivi || 0) + (squadreSuperClub.has(t.name) ? 3 : 0);
-      });
-      (rosaTutte || []).forEach(p => {
-        if (p.in_vivaio || !(p.squadra in counts)) return;
-        counts[p.squadra]++;
-        if (p.anni > 0 && p.anni <= 21) u21s[p.squadra]++;
-        scs[p.squadra] += calcolaStipCorretto(p.quot, p.anni_contratto, p.anni);
-      });
-      teams.forEach(t => { scs[t.name] = parseFloat((scs[t.name] + (scAllenatoreMap[t.name] || 0)).toFixed(2)); });
-
-      setRoseCountMap(counts);
-      setU21CountMap(u21s);
-      setScLiveMap(scs);
-      setCapLimiteMap(caps);
-    });
-  }, [teamNamesKey]);
+  const [rosaTutte, allenatori, superClub] = detailsRead.data;
+  const scAllenatoreMap = Object.fromEntries((allenatori || []).filter(a => a.squadra)
+    .map(a => [a.squadra, Number(a.stipendio_sc || 0)]));
+  const stats = Object.fromEntries(teams.map(t => [t.name, {
+    giocatori: 0, u21: 0, sc: 0,
+    cap: 75 + Number(t.scBonusObiettivi || 0) + (superClub.has(t.name) ? 3 : 0),
+  }]));
+  for (const p of rosaTutte || []) {
+    const team = stats[p.squadra];
+    if (p.in_vivaio || !team) continue;
+    team.giocatori++;
+    if (p.anni > 0 && p.anni <= 21) team.u21++;
+    team.sc += calcolaStipCorretto(p.quot, p.anni_contratto, p.anni);
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
@@ -1839,17 +1831,15 @@ function SquadrePage({ onSelectTeam, teams = TEAMS, profile }) {
           propria squadra e le altre: click su un badge → pagina presidente. */}
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 12 }}>
         {teams.map(team => {
-          const liveCount = roseCountMap[team.name];
-          const liveU21 = u21CountMap[team.name];
-          const teamLive = liveCount !== undefined ? { ...team, giocatori: liveCount, u21: liveU21 !== undefined ? liveU21 : team.u21 } : team;
+          const { giocatori, u21, sc, cap } = stats[team.name];
           return (
             <TeamGridCard
               key={team.id}
-              team={teamLive}
+              team={{ ...team, giocatori, u21 }}
               isMine={team.name === mySquadra}
               onClick={() => onSelectTeam(team)}
-              scLive={scLiveMap[team.name]}
-              capLimite={capLimiteMap[team.name]}
+              scLive={Number((sc + (scAllenatoreMap[team.name] || 0)).toFixed(2))}
+              capLimite={cap}
             />
           );
         })}
@@ -2071,19 +2061,24 @@ function TorneiSection({ isAdmin, teams = TEAMS, forcedTab, dense = false, onTog
   // Sync tab when parent switches via forcedTab prop
   useEffect(() => { if (forcedTab) setTab(forcedTab); }, [forcedTab]);
 
+  const loadTournaments = useCallback(read => Promise.all([
+    read(() => getTorneo('coppa_italia_2627', STRICT_READ)),
+    read(() => getTorneo('supercoppa_2627', STRICT_READ)),
+  ]), []);
+  const tournamentRead = usePageData(2, loadTournaments);
   useEffect(() => {
-    getTorneo('coppa_italia_2627').then(d => {
-      const init = JSON.parse(JSON.stringify(COPPA_INIT));
-      // compatibilità con versioni precedenti che avevano partite invece di classifica
-      if (d && d.gironi) {
-        ['A','B'].forEach(g => {
-          if (d.gironi[g] && !d.gironi[g].classifica) d.gironi[g].classifica = init.gironi[g].classifica;
-        });
+    if (!tournamentRead.data) return;
+    const [savedCoppa, savedSuperc] = tournamentRead.data;
+    const init = JSON.parse(JSON.stringify(COPPA_INIT));
+    const groups = savedCoppa?.gironi;
+    if (groups) {
+      for (const group of ['A', 'B']) {
+        if (groups[group] && !groups[group].classifica) groups[group].classifica = init.gironi[group].classifica;
       }
-      setCoppa(d || init);
-    });
-    getTorneo('supercoppa_2627').then(d => setSuperc(d || JSON.parse(JSON.stringify(SUPERCOPPA_INIT))));
-  }, []);
+    }
+    setCoppa(savedCoppa || init);
+    setSuperc(savedSuperc || JSON.parse(JSON.stringify(SUPERCOPPA_INIT)));
+  }, [tournamentRead.data]);
 
   async function saveCoppa(next) { setCoppa(next); setSaving(true); try { await setTorneo('coppa_italia_2627', next); } catch(e) { alert(`Errore salvataggio Coppa: ${e.message}`); } finally { setSaving(false); } }
   async function saveSuperc(next) { setSuperc(next); setSaving(true); try { await setTorneo('supercoppa_2627', next); } catch(e) { alert(`Errore salvataggio Supercoppa: ${e.message}`); } finally { setSaving(false); } }
@@ -2152,7 +2147,10 @@ function TorneiSection({ isAdmin, teams = TEAMS, forcedTab, dense = false, onTog
     saveSuperc(next);
   }
 
-  if (!coppa || !superc) return <div style={{ padding:20, color:'#555', fontSize:12 }}>⏳ Caricamento tornei…</div>;
+  if (hasPendingPageData(tournamentRead)) {
+    return <PageLoading name="Tornei" code="TORNEI" sources={[tournamentRead]} />;
+  }
+  if (!coppa || !superc) return null;
 
   const card = { background:'#ffffff06', border:'1.5px solid #ffffff12', borderRadius:18, padding:18 };
   const vincCoppa = vincitore(coppa.finale);
@@ -2332,11 +2330,10 @@ function PillNav({ tabs, active, onChange }) {
 }
 
 /* ─── LEGA PAGE ─────────────────────────────────────────────────────────────── */
-function LegaPage({ teams = TEAMS, isAdmin }) {
+function LegaPage({ teams = TEAMS, isAdmin, fpfRead, identitiesRead }) {
   // ── Classifica ──────────────────────────────────────────────────────────────
-  const [classifica, setClassifica] = useState([]);
+
   const [showEditModal, setShowEditModal] = useState(false);
-  useLockBodyScroll(showEditModal);
   const [editDraft, setEditDraft] = useState({});
   const [saving, setSaving] = useState(false);
   const [compTab, setCompTab] = useState('serie_a');
@@ -2347,14 +2344,18 @@ function LegaPage({ teams = TEAMS, isAdmin }) {
   // Premi divisi in sotto-tab (stesso PillNav di Competizioni/Scadenze/Premi)
   // per non dover scrollare tutte le categorie una sotto l'altra.
   const [premiSubTab, setPremiSubTab] = useState('montepremi');
+  const loadClassifica = useCallback(read => read(() =>
+    cachedPageRead('classifica', () => getClassifica(STRICT_READ))), []);
+  const classificaRead = usePageData(1, loadClassifica);
+  const { refresh: refreshClassifica } = classificaRead;
   useEffect(() => {
-    cachedFetch('classifica', () => getClassifica(), 600000).then(d => setClassifica(d || []));
     const sub = subscribeClassifica(() => {
       cacheInvalidate('classifica');
-      getClassifica().then(d => setClassifica(d || []));
+      refreshClassifica();
     });
     return () => supabase.removeChannel(sub);
-  }, []);
+  }, [refreshClassifica]);
+  const classifica = classificaRead.data || EMPTY_ROWS;
   const classificaRicca = [...classifica].sort((a, b) => b.pt - a.pt || b.pt_totali - a.pt_totali).map(c => ({ ...c, team: teams.find(t => t.name === c.squadra) }));
 
   function apriModal() {
@@ -2385,32 +2386,24 @@ function LegaPage({ teams = TEAMS, isAdmin }) {
         await logAzione({ utente: 'admin', squadra, azione: 'classifica_modifica', entita: 'classifica', descrizione: `Classifica: ${squadra}`, dataPrima: { riga: prima }, dataDopo: { riga: { ...prima, ...ag } }, rollbackPossibile: true });
       }
       setShowEditModal(false);
+      cacheInvalidate('classifica');
+      await refreshClassifica();
     } catch(e) { alert(`Errore: ${e.message}`); }
     finally { setSaving(false); }
   }
   // ── Rose non regolari ────────────────────────────────────────────────────────
-  const [roseMap, setRoseMap] = useState({});
-  // Carica rose una volta sola usando la cache — non dipende dall'oggetto teams
-  // che cambia reference ad ogni render di AppInner
   const teamNames = teams.map(t => t.name).join(',');
-  useEffect(() => {
-    if (!teamNames) return;
-    async function loadAll() {
-      const names = teamNames.split(',');
-      const cached = cacheGet('rose_all_' + teamNames);
-      if (cached) { setRoseMap(cached); return; }
-      const result = {};
-      await Promise.all(names.map(async name => {
-        const d = await cachedFetch('rosa_' + name, () => getRosa(name), 600000);
-        if (d) result[name] = d;
-      }));
-      cacheSet('rose_all_' + teamNames, result, 600000);
-      setRoseMap(result);
-    }
-    loadAll();
-  }, [teamNames]);
-  const [squadreDerogaU21, setSquadreDerogaU21] = useState(new Set());
-  useEffect(() => { getSquadreConDerogaU21().then(setSquadreDerogaU21); }, []);
+  const loadCompliance = useCallback(read => Promise.all([
+    read(async () => {
+      if (!teamNames) return {};
+      const entries = await Promise.all(teamNames.split(',').map(async name =>
+        [name, await cachedPageRead('rosa_' + name, () => getRosa(name))]));
+      return Object.fromEntries(entries);
+    }),
+    read(() => getSquadreConDerogaU21(undefined, STRICT_READ)),
+  ]), [teamNames]);
+  const complianceRead = usePageData(2, loadCompliance);
+  const [roseMap, squadreDerogaU21] = complianceRead.data || [{}, new Set()];
   const complianceMap = {};
   Object.entries(roseMap).forEach(([name, players]) => { complianceMap[name] = checkRosaCompliance(players, { derogaU21: squadreDerogaU21.has(name) }); });
   const roseIrregolari = Object.entries(complianceMap).filter(([, c]) => !c.regolare);
@@ -2523,19 +2516,18 @@ function LegaPage({ teams = TEAMS, isAdmin }) {
   const sI = { Mercato: "🤝", Quote: "💶", Rosa: "🌿", Stipendi: "💰", Obiettivi: "🎯", Investimenti: "📈" };
   // ── Premi ────────────────────────────────────────────────────────────────────
 
-  const [premi, setPremi] = useState([]);
-  const [classPr, setClassPr] = useState([]);
+
   const [montepremi, setMontepremi] = useState(0);
   const [savingPr, setSavingPr] = useState(false);
   const [premiIndivLega, setPremiIndivLega] = useState({});
   const [savingIndivLega, setSavingIndivLega] = useState(false);
   const [coppaSelezionata, setCoppaSelezionata] = useState({ 1: '', 2: '', 3: '', 4: '' });
   const [savingCoppa, setSavingCoppa] = useState(false);
-  const loadPremi = useCallback(async () => {
-    const [p, cl] = await Promise.all([getPremi(STAGIONE_CORRENTE), getClassifica()]);
-    setPremi(p || []); setClassPr((cl||[]).sort((a,b) => b.pt - a.pt || b.pt_totali - a.pt_totali));
-  }, []);
-  useEffect(() => { loadPremi(); }, [loadPremi]);
+  const readPremi = useCallback(read => read(() => getPremi(STAGIONE_CORRENTE, STRICT_READ)), []);
+  const premiRead = usePageData(1, readPremi);
+  const { refresh: loadPremi } = premiRead;
+  const premi = premiRead.data || EMPTY_ROWS;
+  const classPr = [...classifica].sort((a,b) => b.pt - a.pt || b.pt_totali - a.pt_totali);
   const primoPoints = classPr[0]?.pt || 0;
   const premi19a = classPr.map((r,i) => ({ squadra: r.squadra, posizione: i+1, importo: calcolaPremio19a(primoPoints, r.pt) }));
   const premiFinali = classPr.map((r,i) => ({ squadra: r.squadra, posizione: i+1, importo: calcolaPremiFinali(i+1) }));
@@ -2614,6 +2606,10 @@ function LegaPage({ teams = TEAMS, isAdmin }) {
     { key: 'coppa',       label: '🥇 Coppa Italia' },
     { key: 'individuali', label: '🏅 Individuali' },
   ];
+
+  const sources = [classificaRead, complianceRead, premiRead, fpfRead, identitiesRead];
+  useLockBodyScroll(showEditModal && !hasPendingPageData(...sources));
+  if (hasPendingPageData(...sources)) return <PageLoading name="Lega" code="LEGA" sources={sources} />;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
@@ -3306,16 +3302,9 @@ function RosaVivaiTab({ team, isAdmin, mySquadra }) {
   }, []);
   const [openSections, setOpenSections] = useState({});
 
-  const [players, setPlayers] = useState([]);
-  const [vivaio, setVivaio] = useState([]);
-  const [svincoli, setSvincoli] = useState([]);
-  const [contatori, setContatori] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [popup, setPopup] = useState(null); // { player, mode:'own'|'other', anchorRef }
-  useLockBodyScroll(!!popup);
   const [saving, setSaving] = useState(false);
   const [tipoSvincolo, setTipoSvincolo] = useState('ordinario');
-  const [prestitiCeduti, setPrestitiCeduti] = useState([]);
   const [prestitoCedutoAperto, setPrestitoCedutoAperto] = useState(null);
   const [estero, setEstero] = useState(false);
   const [offerMode, setOfferMode] = useState('cessione');
@@ -3325,17 +3314,8 @@ function RosaVivaiTab({ team, isAdmin, mySquadra }) {
   // Lista desideri personale del presidente che sta guardando (non della
   // squadra visualizzata): permette di segnare un giocatore altrui mentre se
   // ne guarda la rosa, stesso meccanismo del Listone.
-  const [desideri, setDesideri] = useState([]);
-  const loadDesideri = useCallback(() => {
-    if (!mySquadra) return;
-    getListaDesideri(mySquadra).then(setDesideri);
-  }, [mySquadra]);
-  useEffect(() => {
-    if (!mySquadra) return;
-    loadDesideri();
-    const sub = subscribeListaDesideri(mySquadra, loadDesideri);
-    return () => supabase.removeChannel(sub);
-  }, [loadDesideri, mySquadra]);
+  const [desideri, desideriRead] = useDesideriPage(mySquadra);
+  const { refresh: loadDesideri } = desideriRead;
   const desiderioDi = nome => desideri.find(d => d.giocatore === nome);
   async function toggleDesiderioPopup(player) {
     if (!mySquadra) return;
@@ -3347,39 +3327,34 @@ function RosaVivaiTab({ team, isAdmin, mySquadra }) {
     } catch (err) { alert(err.message); }
   }
 
-  const loadAll = useCallback(async () => {
-    const [r, s, ct, pa] = await Promise.all([
-      cachedFetch('rosa_' + teamName, () => getRosa(teamName), 600000),
-      getSvincoli(teamName),
-      getStagioneSvincoli(teamName),
-      getPrestitiAttivi(teamName),
-    ]);
-    const roster = r || [];
-    setPlayers(roster.filter(p => !p.in_vivaio));
-    setVivaio(roster.filter(p => p.in_vivaio).sort((a, b) => Number(b.quot || 0) - Number(a.quot || 0)));
-    setSvincoli(s || []);
-    setContatori(ct);
-    setPrestitiCeduti((pa || []).filter(p => p.squadra_originale === teamName));
-    setLoading(false);
-  }, [teamName]);
+  const loadRoster = useCallback(read => Promise.all([
+    read(() => cachedPageRead('rosa_' + teamName, () => getRosa(teamName))),
+    read(() => getSvincoli(teamName, STRICT_READ)),
+    read(() => getStagioneSvincoli(teamName)),
+    read(() => getPrestitiAttivi(teamName, STRICT_READ)),
+    read(() => getSquadreConDerogaU21(undefined, STRICT_READ)),
+  ]), [teamName]);
+  const rosterRead = usePageData(5, loadRoster);
+  const { refresh: loadAll } = rosterRead;
+  const [roster, svincoli, contatori, prestiti, deroghe] =
+    rosterRead.data || [EMPTY_ROWS, EMPTY_ROWS, null, EMPTY_ROWS, null];
+  const players = (roster || EMPTY_ROWS).filter(p => !p.in_vivaio);
+  const vivaio = (roster || EMPTY_ROWS).filter(p => p.in_vivaio).sort((a, b) => Number(b.quot || 0) - Number(a.quot || 0));
+  const prestitiCeduti = (prestiti || EMPTY_ROWS).filter(p => p.squadra_originale === teamName);
+  const derogaU21 = deroghe?.has(teamName) || false;
+  const rosterSources = [rosterRead, desideriRead];
+  const loading = hasPendingPageData(...rosterSources);
+  useLockBodyScroll(Boolean(popup) && !loading);
 
   const scheduleLoadAll = useDebouncedAsyncTrigger(loadAll, 300);
   useEffect(() => {
-    loadAll();
     const sub = subscribeRosa(teamName, () => {
       cacheInvalidate('rosa_' + teamName);
       cacheInvalidate('rosa_light_' + teamName);
       scheduleLoadAll();
     });
     return () => supabase.removeChannel(sub);
-  }, [loadAll, scheduleLoadAll, teamName]);
-
-
-  const [derogaU21, setDerogaU21] = useState(false);
-  // getSquadreConDerogaU21 (1 query) invece di getEffettiInvestimenti (4 query
-  // in parallelo): qui serve solo il flag deroga, non tutto il resto — la tab
-  // Rosa è tra le più visitate dell'app, non ha senso pagare 4 query ogni volta.
-  useEffect(() => { getSquadreConDerogaU21().then(set => setDerogaU21(set.has(teamName))); }, [teamName]);
+  }, [scheduleLoadAll, teamName]);
 
   const comp = checkRosaCompliance(players, { derogaU21 });
   const roleOrder = ["Por","Dc","Dd","Ds","B","E","M","C","T","W","A","Pc"];
@@ -3646,7 +3621,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
   const decisioneScadenzaLabel = (p) => p.vivaio_decisione_scadenza ? new Date(p.vivaio_decisione_scadenza).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : 'entro 3 giorni';
   const alertProm=vivaio.filter(needsDecisioneVivaio);
 
-  if(loading)return <div style={{fontSize:12,color:"#555",padding:12}}>Caricamento rosa...</div>;
+  if (loading) return <PageLoading name="Rosa e vivai" code="ROSA" sources={rosterSources} />;
 
   return (
     <div style={{ position: "relative" }}>
@@ -4801,10 +4776,7 @@ function AggiornamentoStipendiSection({ team, rosaPlayers, isAdmin, onRefresh })
 }
 
 /* ─── FAIR SPENDING SECTION ──────────────────────────────────────────────────── */
-function FairSpendingSection({ team, isAdmin }) {
-  const [movimenti, setMovimenti]   = useState(null);
-  const [loading, setLoading]       = useState(true);
-  const [errore, setErrore]         = useState(null);
+function FairSpendingSection({ isAdmin, movimenti, onRefresh }) {
   const [showDetail, setShowDetail] = useState(false);
   const [override, setOverride]     = useState("");
   const [showFasceFPF, setShowFasceFPF] = useState(false);
@@ -4814,21 +4786,6 @@ function FairSpendingSection({ team, isAdmin }) {
   // Usa le stringhe ISO già calcolate in getSemestreCorrente (evita shift UTC)
   const inizioStr = sem.inizioStr;
   const fineStr   = sem.fineStr;
-
-  async function carica() {
-    setLoading(true);
-    setErrore(null);
-    try {
-      const data = await getMovimentiFPF(team.name, inizioStr, fineStr);
-      setMovimenti(data);
-    } catch(e) {
-      setErrore(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => { carica(); }, [team.name]);
 
   const movimentiInclusi = (movimenti || []).filter(m => !m.escluso);
   const nettoCalcolato   = parseFloat(movimentiInclusi.reduce((acc, m) => acc + m.contributo, 0).toFixed(2));
@@ -4841,7 +4798,7 @@ function FairSpendingSection({ team, isAdmin }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
         <div style={{ fontSize: 11, fontWeight: 700, color: "#888", letterSpacing: "0.08em" }}>⚖️ FAIR SPENDING (art. 7.3) — {sem.label}</div>
         <div style={{ display: "flex", gap: 6 }}>
-          <button onClick={carica} aria-label="Aggiorna Fair Spending" title="Aggiorna" style={{ padding: "3px 8px", borderRadius: 6, border: "none", background: "#ffffff10", color: "#888", cursor: "pointer", display: "inline-flex", alignItems: "center" }}><IconRefresh size={11} /></button>
+          <button onClick={onRefresh} aria-label="Aggiorna Fair Spending" title="Aggiorna" style={{ padding: "3px 8px", borderRadius: 6, border: "none", background: "#ffffff10", color: "#888", cursor: "pointer", display: "inline-flex", alignItems: "center" }}><IconRefresh size={11} /></button>
           <button onClick={() => setShowDetail(v => !v)} style={{ padding: "3px 8px", borderRadius: 6, border: "none", background: "#ffffff10", color: "#888", fontSize: 10, cursor: "pointer" }}>
             {showDetail ? "▲ Nascondi" : "▼ Dettaglio"}
           </button>
@@ -4849,136 +4806,125 @@ function FairSpendingSection({ team, isAdmin }) {
       </div>
       <div style={{ fontSize: 10, color: "#555", marginBottom: 10 }}>
         {inizioStr} → {fineStr}
-        {!loading && movimenti && ` · ${movimentiInclusi.length} inclusi / ${movimenti.length} totali`}
+        {movimenti && ` · ${movimentiInclusi.length} inclusi / ${movimenti.length} totali`}
       </div>
-      {errore && (
-        <div style={{ background: "#ef444415", borderRadius: 8, padding: "8px 12px", fontSize: 11, color: "#ef4444", marginBottom: 8 }}>
-          ⚠️ Errore: {errore} <button onClick={carica} style={{ marginLeft: 8, fontSize: 10, cursor: "pointer", background: "none", border: "none", color: "#818cf8", textDecoration: "underline" }}>Riprova</button>
+      <div style={{ marginBottom: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, alignItems: "baseline" }}>
+          <span style={{ fontSize: 12, color: "#888" }}>Netto speso (uscite − entrate)</span>
+          <span style={{ fontSize: 17, fontWeight: 900, color: coloreFPF, fontFamily: "'Bebas Neue',sans-serif" }}>
+            {nettoSpeso.toFixed(2)}M <span style={{ fontSize: 11, color: "#555", fontFamily: "Inter,sans-serif", fontWeight: 400 }}>/ 50M</span>
+          </span>
+        </div>
+        <StatBar value={Math.min(Math.max(nettoSpeso, 0), 75)} max={75} color={nettoSpeso > 65 ? "#ef4444" : nettoSpeso > 50 ? "#f59e0b" : "#10b981"} height={10} />
+        <div style={{ fontSize: 10, color: "#444", marginTop: 4 }}>Esclusi: stipendi · guadagni giornata · premi · obiettivi · guadagni investimenti</div>
+      </div>
+      {isAdmin && (
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 10, color: "#555" }}>Correzione manuale:</span>
+          <input type="number" step="0.1" placeholder={String(nettoCalcolato)} value={override}
+            onChange={e => setOverride(e.target.value)}
+            style={{ width: 75, padding: "3px 7px", borderRadius: 6, border: "1px solid #ffffff18", background: "#0d0f14", color: "#f0f0f0", fontSize: 11 }} />
+          {override !== "" && <button onClick={() => setOverride("")} style={{ padding: "3px 7px", borderRadius: 5, border: "none", background: "#ffffff10", color: "#888", fontSize: 10, cursor: "pointer" }}>Reset</button>}
+          <span style={{ fontSize: 9, color: "#444" }}>Sovrascrive il calcolo</span>
         </div>
       )}
-      {loading ? (
-        <div style={{ fontSize: 12, color: "#555", padding: "8px 0" }}>Caricamento...</div>
-      ) : (
-        <>
+      {(() => {
+        const FPF_FASCE = [
+          { soglia: "≤ 50M",  zona: "sicura", multa: "—",   pt: "—", euro: "—"  },
+          { soglia: "50–55M", zona: "50-55",  multa: "10M", pt: "—", euro: "—"  },
+          { soglia: "55–60M", zona: "55-60",  multa: "15M", pt: "2", euro: "—"  },
+          { soglia: "> 60M",  zona: ">60",    multa: "20M", pt: "4", euro: "5€" },
+        ];
+        const corrente = FPF_FASCE.find(r => r.zona === fairResult?.zona);
+        return (
           <div style={{ marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6, alignItems: "baseline" }}>
-              <span style={{ fontSize: 12, color: "#888" }}>Netto speso (uscite − entrate)</span>
-              <span style={{ fontSize: 17, fontWeight: 900, color: coloreFPF, fontFamily: "'Bebas Neue',sans-serif" }}>
-                {nettoSpeso.toFixed(2)}M <span style={{ fontSize: 11, color: "#555", fontFamily: "Inter,sans-serif", fontWeight: 400 }}>/ 50M</span>
-              </span>
+            <div style={{ fontSize: 11, color: "#888" }}>
+              Fascia attuale: <b style={{ color: corrente?.zona === 'sicura' ? "#10b981" : "#ef4444" }}>{corrente?.soglia} · Multa {corrente?.multa} · −{corrente?.pt}pt · {corrente?.euro}</b>
+              {" "}
+              <span onClick={() => setShowFasceFPF(v => !v)} style={{ color: "#6366f1", cursor: "pointer", fontSize: 10 }}>{showFasceFPF ? "nascondi fasce" : "vedi tutte le fasce"}</span>
             </div>
-            <StatBar value={Math.min(Math.max(nettoSpeso, 0), 75)} max={75} color={nettoSpeso > 65 ? "#ef4444" : nettoSpeso > 50 ? "#f59e0b" : "#10b981"} height={10} />
-            <div style={{ fontSize: 10, color: "#444", marginTop: 4 }}>Esclusi: stipendi · guadagni giornata · premi · obiettivi · guadagni investimenti</div>
+            {showFasceFPF && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 8 }}>
+                {FPF_FASCE.map(r => {
+                  const active = fairResult?.zona === r.zona;
+                  return (
+                    <div key={r.zona} style={{ display: "flex", gap: 6, padding: "4px 8px", borderRadius: 7, background: active ? "#ef444418" : "#ffffff05", border: `1px solid ${active ? "#ef444430" : "#ffffff08"}`, alignItems: "center" }}>
+                      <span style={{ fontSize: 10, fontWeight: 700, color: active ? "#f0f0f0" : "#555", minWidth: 52 }}>{r.soglia}</span>
+                      <span style={{ flex: 1, fontSize: 10, color: active ? "#ef4444" : "#444" }}>{active && "▶ "}Multa {r.multa} · −{r.pt}pt · {r.euro}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
-          {isAdmin && (
-            <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 10, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 10, color: "#555" }}>Correzione manuale:</span>
-              <input type="number" step="0.1" placeholder={String(nettoCalcolato)} value={override}
-                onChange={e => setOverride(e.target.value)}
-                style={{ width: 75, padding: "3px 7px", borderRadius: 6, border: "1px solid #ffffff18", background: "#0d0f14", color: "#f0f0f0", fontSize: 11 }} />
-              {override !== "" && <button onClick={() => setOverride("")} style={{ padding: "3px 7px", borderRadius: 5, border: "none", background: "#ffffff10", color: "#888", fontSize: 10, cursor: "pointer" }}>Reset</button>}
-              <span style={{ fontSize: 9, color: "#444" }}>Sovrascrive il calcolo</span>
-            </div>
-          )}
-          {(() => {
-            const FPF_FASCE = [
-              { soglia: "≤ 50M",  zona: "sicura", multa: "—",   pt: "—", euro: "—"  },
-              { soglia: "50–55M", zona: "50-55",  multa: "10M", pt: "—", euro: "—"  },
-              { soglia: "55–60M", zona: "55-60",  multa: "15M", pt: "2", euro: "—"  },
-              { soglia: "> 60M",  zona: ">60",    multa: "20M", pt: "4", euro: "5€" },
-            ];
-            const corrente = FPF_FASCE.find(r => r.zona === fairResult?.zona);
-            return (
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 11, color: "#888" }}>
-                  Fascia attuale: <b style={{ color: corrente?.zona === 'sicura' ? "#10b981" : "#ef4444" }}>{corrente?.soglia} · Multa {corrente?.multa} · −{corrente?.pt}pt · {corrente?.euro}</b>
-                  {" "}
-                  <span onClick={() => setShowFasceFPF(v => !v)} style={{ color: "#6366f1", cursor: "pointer", fontSize: 10 }}>{showFasceFPF ? "nascondi fasce" : "vedi tutte le fasce"}</span>
-                </div>
-                {showFasceFPF && (
-                  <div style={{ display: "flex", flexDirection: "column", gap: 3, marginTop: 8 }}>
-                    {FPF_FASCE.map(r => {
-                      const active = fairResult?.zona === r.zona;
-                      return (
-                        <div key={r.zona} style={{ display: "flex", gap: 6, padding: "4px 8px", borderRadius: 7, background: active ? "#ef444418" : "#ffffff05", border: `1px solid ${active ? "#ef444430" : "#ffffff08"}`, alignItems: "center" }}>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: active ? "#f0f0f0" : "#555", minWidth: 52 }}>{r.soglia}</span>
-                          <span style={{ flex: 1, fontSize: 10, color: active ? "#ef4444" : "#444" }}>{active && "▶ "}Multa {r.multa} · −{r.pt}pt · {r.euro}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-          {fairResult?.zona === 'sicura'
-            ? <div style={{ fontSize: 12, color: "#10b981", fontWeight: 600 }}>✅ Zona sicura — nessuna penalità</div>
-            : <div style={{ background: "#ef444415", borderRadius: 10, padding: "10px 12px" }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#ef4444", marginBottom: 4 }}>⚠️ SOGLIA SUPERATA</div>
-                {fairResult.multa > 0 && <div style={{ fontSize: 11, color: "#ef4444" }}>💸 Multa: −{fairResult.multa}M</div>}
-                {fairResult.giorni > 0 && <div style={{ fontSize: 11, color: "#f59e0b" }}>🔒 Mercato bloccato: {fairResult.giorni}gg</div>}
-                {fairResult.pt > 0 && <div style={{ fontSize: 11, color: "#f59e0b" }}>📉 Penalità: −{fairResult.pt}pt</div>}
-              </div>
-          }
-          {showDetail && movimenti && (
-            <div style={{ marginTop: 12, borderTop: "1px solid #ffffff10", paddingTop: 10 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "#555", marginBottom: 8 }}>
-                MOVIMENTI {inizioStr} → {fineStr}
-                {isAdmin && <span style={{ color: "#444", fontWeight: 400, marginLeft: 6 }}>· clicca 🚫 per escludere/includere manualmente dal FPF</span>}
-              </div>
-              <div style={{ maxHeight: 300, overflowY: "auto", overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
-                  <thead style={{ position: "sticky", top: 0, background: "#0d0f14" }}>
-                    <tr style={{ borderBottom: "1px solid #ffffff12" }}>
-                      {["Data","Descrizione","Entrata","Uscita","FPF", ...(isAdmin?[""]:[])].map(h => (
-                        <th key={h} style={{ padding: "4px 6px", textAlign: h==="Descrizione"?"left":"center", color: "#555", fontWeight: 700, fontSize: 9 }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {movimenti.map((m, i) => (
-                      <tr key={i} style={{ borderBottom: "1px solid #ffffff06", opacity: m.escluso ? 0.35 : 1 }}>
-                        <td style={{ padding: "4px 6px", color: "#666", whiteSpace: "nowrap" }}>{m.data}</td>
-                        <td style={{ padding: "4px 6px", color: m.escluso ? "#444" : "#ccc", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={m.descrizioneDisplay}>
-                          {m.manuale && <span style={{ fontSize: 8, color: "#6366f1", marginRight: 3 }}>●</span>}
-                          {m.descrizioneDisplay}
-                        </td>
-                        <td style={{ padding: "4px 6px", textAlign: "center", color: "#10b981" }}>{m.entrata ? `+${Number(m.entrata).toFixed(2)}` : "—"}</td>
-                        <td style={{ padding: "4px 6px", textAlign: "center", color: "#f97316" }}>{m.uscita  ? `−${Number(m.uscita).toFixed(2)}`  : "—"}</td>
-                        <td style={{ padding: "4px 6px", textAlign: "center", fontWeight: 700,
-                          color: m.escluso ? "#333" : m.contributo > 0 ? "#f97316" : m.contributo < 0 ? "#10b981" : "#555" }}>
-                          {m.escluso ? <span style={{ fontSize: 8, color: "#444" }}>excl.</span> : `${m.contributo > 0 ? "+" : ""}${m.contributo.toFixed(2)}`}
-                        </td>
-                        {isAdmin && (
-                          <td style={{ padding: "2px 4px", textAlign: "center" }}>
-                            <button
-                              title={m.manuale ? "Rimuovi esclusione manuale" : (m.escluso ? "Già escluso automaticamente" : "Escludi dal FPF")}
-                              disabled={m.escluso && !m.manuale}
-                              onClick={async () => {
-                                await toggleFPFEsclusione(m.id, m.descrizione, !m.manuale);
-                                carica();
-                              }}
-                              style={{ padding: "2px 5px", borderRadius: 4, border: "none", fontSize: 9, cursor: m.escluso && !m.manuale ? "default" : "pointer",
-                                background: m.manuale ? "#6366f122" : m.escluso ? "#ffffff08" : "#ef444415",
-                                color: m.manuale ? "#818cf8" : m.escluso ? "#333" : "#ef4444" }}>
-                              {m.manuale ? "↩" : m.escluso ? "—" : "🚫"}
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr style={{ borderTop: "2px solid #ffffff20" }}>
-                      <td colSpan={isAdmin ? 5 : 4} style={{ padding: "5px 6px", fontSize: 10, color: "#888", fontWeight: 700 }}>TOTALE</td>
-                      <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 900, fontSize: 13, color: coloreFPF, fontFamily: "'Bebas Neue',sans-serif" }}>{nettoCalcolato.toFixed(2)}M</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            </div>
-          )}
-        </>
+        );
+      })()}
+      {fairResult?.zona === 'sicura'
+        ? <div style={{ fontSize: 12, color: "#10b981", fontWeight: 600 }}>✅ Zona sicura — nessuna penalità</div>
+        : <div style={{ background: "#ef444415", borderRadius: 10, padding: "10px 12px" }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#ef4444", marginBottom: 4 }}>⚠️ SOGLIA SUPERATA</div>
+            {fairResult.multa > 0 && <div style={{ fontSize: 11, color: "#ef4444" }}>💸 Multa: −{fairResult.multa}M</div>}
+            {fairResult.giorni > 0 && <div style={{ fontSize: 11, color: "#f59e0b" }}>🔒 Mercato bloccato: {fairResult.giorni}gg</div>}
+            {fairResult.pt > 0 && <div style={{ fontSize: 11, color: "#f59e0b" }}>📉 Penalità: −{fairResult.pt}pt</div>}
+          </div>
+      }
+      {showDetail && movimenti && (
+        <div style={{ marginTop: 12, borderTop: "1px solid #ffffff10", paddingTop: 10 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "#555", marginBottom: 8 }}>
+            MOVIMENTI {inizioStr} → {fineStr}
+            {isAdmin && <span style={{ color: "#444", fontWeight: 400, marginLeft: 6 }}>· clicca 🚫 per escludere/includere manualmente dal FPF</span>}
+          </div>
+          <div style={{ maxHeight: 300, overflowY: "auto", overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
+              <thead style={{ position: "sticky", top: 0, background: "#0d0f14" }}>
+                <tr style={{ borderBottom: "1px solid #ffffff12" }}>
+                  {["Data","Descrizione","Entrata","Uscita","FPF", ...(isAdmin?[""]:[])].map(h => (
+                    <th key={h} style={{ padding: "4px 6px", textAlign: h==="Descrizione"?"left":"center", color: "#555", fontWeight: 700, fontSize: 9 }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {movimenti.map((m, i) => (
+                  <tr key={i} style={{ borderBottom: "1px solid #ffffff06", opacity: m.escluso ? 0.35 : 1 }}>
+                    <td style={{ padding: "4px 6px", color: "#666", whiteSpace: "nowrap" }}>{m.data}</td>
+                    <td style={{ padding: "4px 6px", color: m.escluso ? "#444" : "#ccc", maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={m.descrizioneDisplay}>
+                      {m.manuale && <span style={{ fontSize: 8, color: "#6366f1", marginRight: 3 }}>●</span>}
+                      {m.descrizioneDisplay}
+                    </td>
+                    <td style={{ padding: "4px 6px", textAlign: "center", color: "#10b981" }}>{m.entrata ? `+${Number(m.entrata).toFixed(2)}` : "—"}</td>
+                    <td style={{ padding: "4px 6px", textAlign: "center", color: "#f97316" }}>{m.uscita  ? `−${Number(m.uscita).toFixed(2)}`  : "—"}</td>
+                    <td style={{ padding: "4px 6px", textAlign: "center", fontWeight: 700,
+                      color: m.escluso ? "#333" : m.contributo > 0 ? "#f97316" : m.contributo < 0 ? "#10b981" : "#555" }}>
+                      {m.escluso ? <span style={{ fontSize: 8, color: "#444" }}>excl.</span> : `${m.contributo > 0 ? "+" : ""}${m.contributo.toFixed(2)}`}
+                    </td>
+                    {isAdmin && (
+                      <td style={{ padding: "2px 4px", textAlign: "center" }}>
+                        <button
+                          title={m.manuale ? "Rimuovi esclusione manuale" : (m.escluso ? "Già escluso automaticamente" : "Escludi dal FPF")}
+                          disabled={m.escluso && !m.manuale}
+                          onClick={async () => {
+                            await toggleFPFEsclusione(m.id, m.descrizione, !m.manuale);
+                            onRefresh();
+                          }}
+                          style={{ padding: "2px 5px", borderRadius: 4, border: "none", fontSize: 9, cursor: m.escluso && !m.manuale ? "default" : "pointer",
+                            background: m.manuale ? "#6366f122" : m.escluso ? "#ffffff08" : "#ef444415",
+                            color: m.manuale ? "#818cf8" : m.escluso ? "#333" : "#ef4444" }}>
+                          {m.manuale ? "↩" : m.escluso ? "—" : "🚫"}
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr style={{ borderTop: "2px solid #ffffff20" }}>
+                  <td colSpan={isAdmin ? 5 : 4} style={{ padding: "5px 6px", fontSize: 10, color: "#888", fontWeight: 700 }}>TOTALE</td>
+                  <td style={{ padding: "5px 6px", textAlign: "center", fontWeight: 900, fontSize: 13, color: coloreFPF, fontFamily: "'Bebas Neue',sans-serif" }}>{nettoCalcolato.toFixed(2)}M</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -5086,34 +5032,21 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
     if (onRefresh) onRefresh();
   }
 
-  const [tasse, setTasse] = useState([]);
   const [euroInput, setEuroInput] = useState("");
   const [savingQuote, setSavingQuote] = useState(false);
   const [contrattiSort, setContrattiSort] = useState("ruolo"); // "ruolo" | "nome" | "quot"
-  const [stipendiMesePagati, setStipendiMesePagati] = useState(false);
-  const [stipendiMeseMovimento, setStipendiMeseMovimento] = useState(null);
-
-  const refreshStatoStipendiMese = useCallback(async () => {
-    const { start, end } = getMeseCorrenteRangeClient();
-    try {
+  const loadFinance = useCallback(read => Promise.all([
+    read(() => getTassePagate(team.name, STRICT_READ)),
+    read(async () => {
+      const { start, end } = getMeseCorrenteRangeClient();
       const movimenti = await getMovimenti(team.name, { dataMin: start });
-      const match = (movimenti || []).find(m =>
-        m.data >= start &&
-        m.data < end &&
-        isMovimentoStipendiMensili(m.descrizione)
-      );
-      setStipendiMesePagati(Boolean(match));
-      setStipendiMeseMovimento(match || null);
-    } catch {
-      setStipendiMesePagati(false);
-      setStipendiMeseMovimento(null);
-    }
-  }, [team.name]);
-
-  useEffect(() => {
-    getTassePagate(team.name).then(setTasse);
-    refreshStatoStipendiMese();
-  }, [team.name, refreshStatoStipendiMese]);
+      return (movimenti || EMPTY_ROWS).find(m => m.data >= start && m.data < end && isMovimentoStipendiMensili(m.descrizione)) || null;
+    }),
+  ]), [team.name]);
+  const financeRead = usePageData(2, loadFinance);
+  const { refresh: refreshStatoStipendiMese } = financeRead;
+  const [tasse, stipendiMeseMovimento] = financeRead.data || [EMPTY_ROWS, null];
+  const stipendiMesePagati = Boolean(stipendiMeseMovimento);
 
   // ── Movimenti (sotto-tab dedicata) — spostata qui per intero dalla vecchia
   // tab "Movimenti" a livello di Squadra (stessa identica logica di
@@ -5121,8 +5054,6 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
   // per intero una volta sola, mostrati 25 alla volta ("Carica altri 25")
   // per non allungare la pagina.
   const canEditMovimenti = isAdmin || mySquadra === team.name;
-  const [movimentiList, setMovimentiList] = useState([]);
-  const [loadingMovimenti, setLoadingMovimenti] = useState(true);
   const [movimentiVisibili, setMovimentiVisibili] = useState(25);
   const [showMovForm, setShowMovForm] = useState(false);
   const emptyMovForm = { descrizione: "", entrata: "", uscita: "", data: new Date().toISOString().slice(0, 10) };
@@ -5131,22 +5062,27 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
   const [movSort, setMovSort] = useState("data_desc");
   const [movSearch, setMovSearch] = useState("");
 
-  const loadMovimenti = useCallback(async () => {
-    setLoadingMovimenti(true);
-    const data = await cachedFetch('movimenti_' + team.name, () => getMovimenti(team.name), 300000);
-    setMovimentiList(data || []);
-    setLoadingMovimenti(false);
+  const loadMovimentoData = useCallback(read => {
+    const { inizioStr, fineStr } = getSemestreCorrente();
+    return Promise.all([
+      read(() => cachedPageRead('movimenti_' + team.name, () => getMovimenti(team.name), 300000)),
+      read(() => getMovimentiFPF(team.name, inizioStr, fineStr, STRICT_READ)),
+    ]);
   }, [team.name]);
+  const movimentiRead = usePageData(2, loadMovimentoData, finTab === 'movimenti');
+  const { refresh: loadMovimenti } = movimentiRead;
+  const [movimentiList, movimentiFPF] = movimentiRead.data || [EMPTY_ROWS, EMPTY_ROWS];
+  const loadingMovimenti = hasPendingPageData(movimentiRead);
 
   const scheduleMovimentiRefresh = useDebouncedAsyncTrigger(loadMovimenti, 250);
   useEffect(() => {
-    loadMovimenti();
+    if (finTab !== 'movimenti') return;
     const sub = subscribeMovimenti(team.name, () => {
       cacheInvalidate('movimenti_' + team.name);
       scheduleMovimentiRefresh();
     });
     return () => supabase.removeChannel(sub);
-  }, [loadMovimenti, scheduleMovimentiRefresh, team.name]);
+  }, [finTab, scheduleMovimentiRefresh, team.name]);
 
   const valoreMovimento = (m) => Number(m?.entrata || 0) - Number(m?.uscita || 0);
   const resetMovForm = () => {
@@ -5324,6 +5260,11 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
       <span style={{ fontSize: large ? 16 : 13, fontWeight: large ? 900 : 700, color, fontFamily: large ? "'Bebas Neue',sans-serif" : "inherit" }}>{value}</span>
     </div>
   );
+
+  if (hasPendingPageData(financeRead)) {
+    const section = { home: 'Finanze', bilancio: 'Bilancio', stipendi: 'Stipendi', movimenti: 'Movimenti', quote: 'Quote' }[finTab];
+    return <PageLoading name={section} code="FINANZE" sources={[financeRead]} />;
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -5598,9 +5539,11 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
       )}
       </>)}
 
-      {finTab === 'movimenti' && (<>
+      {finTab === 'movimenti' && loadingMovimenti &&
+        <PageLoading name="Movimenti" code="MOVIMENTI" sources={[movimentiRead]} />}
+      {finTab === 'movimenti' && !loadingMovimenti && (<>
       {/* ── 4. FAIR SPENDING (art. 7.3) ── */}
-      <FairSpendingSection team={team} isAdmin={isAdmin} />
+      <FairSpendingSection isAdmin={isAdmin} movimenti={movimentiFPF} onRefresh={() => { cacheInvalidate('movimenti_' + team.name); loadMovimenti(); }} />
 
       {/* ── Movimenti — stessa identica logica (creazione/modifica/eliminazione)
           spostata qui dalla vecchia tab "Movimenti" a livello di Squadra. ── */}
@@ -5679,9 +5622,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
           </div>
         )}
 
-        {loadingMovimenti ? (
-          <div style={{ fontSize: 12, color: "#555" }}>Caricamento...</div>
-        ) : (() => {
+        {(() => {
           const q = movSearch.trim().toLowerCase();
           const filtered = q ? movimentiList.filter(m => (m.descrizione || "").toLowerCase().includes(q)) : movimentiList;
           const sorted = [...filtered].sort((a, b) => {
@@ -6125,104 +6066,62 @@ function AltroTab({ team, isAdmin, mySquadra, clubIdentity, onRefreshIdentity })
 
 
   // ── BONUS TRATTATIVE ─────────────────────────────────────────────────────────
-  const [bonusData, setBonusData] = useState([]);
-  const [noteTrattative, setNoteTrattative] = useState([]);
-  const [riscattoTrattative, setRiscattoTrattative] = useState([]);
-  const [loadingBonus, setLoadingBonus] = useState(true);
+  const [subTab, setSubTab] = useState('home');
   const [bonusSectionOpen, setBonusSectionOpen] = useState(true);
   const [bonusGiocatoreAperto, setBonusGiocatoreAperto] = useState(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  const readBonus = useCallback(async read => {
+    const trattative = await read(async () => {
+      const { data, error } = await supabase.from('trattative')
+        .select('id,giocatore,da_squadra,a_squadra,stato,note,tipo,prezzo,oneroso')
+        .or(`da_squadra.eq.${team.name},a_squadra.eq.${team.name}`)
+        .in('stato', ['completata', 'accettata', 'clausola_eseguita']);
+      if (error) throw error;
+      return data || EMPTY_ROWS;
+    });
+    const byId = await read(() => getBonusTrattativeBatch(trattative.map(t => t.id), STRICT_READ));
+    const statistiche = await read(async () => {
+      const nomi = new Set(trattative.filter(t => byId[t.id]?.length).map(t => t.giocatore));
+      return new Map(await Promise.all([...nomi].map(async nome => {
+        const { data, error } = await supabase.from('listone')
+          .select('*')
+          .ilike('nome', nome).maybeSingle();
+        if (error) throw error;
+        return [nome, data];
+      })));
+    });
 
-    async function loadBonus() {
-      setLoadingBonus(true);
-      try {
-        // Solo trattative REALMENTE eseguite (giocatore e soldi già mossi): questa
-        // sezione è visibile a chiunque visiti la pagina "Altro" di una squadra
-        // (nessun controllo su chi sta guardando), quindi i bonus di un'offerta
-        // ancora in negoziazione — anche solo accettata ma differita a mercato
-        // chiuso — non devono comparire qui finché lo scambio non è concluso per
-        // davvero. Stessa convenzione già usata altrove per "trattativa conclusa"
-        // (vedi checkECompletaBonus/_liquidaBonusPendentiAllaRivendita).
-        const { data: tratt, error: trattErr } = await supabase.from('trattative')
-          .select('id,giocatore,da_squadra,a_squadra,stato,note,tipo,prezzo,oneroso')
-          .or(`da_squadra.eq.${team.name},a_squadra.eq.${team.name}`)
-          .in('stato', ['completata', 'accettata', 'clausola_eseguita']);
-
-        if (trattErr) throw trattErr;
-        if (!tratt?.length) {
-          if (!cancelled) { setBonusData([]); setNoteTrattative([]); setRiscattoTrattative([]); }
-          return;
-        }
-
-        // Diritto/obbligo di riscatto: valore (t.prezzo) da pagare a scadenza
-        // per i prestiti con diritto/obbligo — mostrato accanto ai bonus dello
-        // stesso giocatore, non solo nel popup dettaglio trattativa.
-        const riscatti = tratt.filter(tr => ['prestito_diritto','prestito_obbligo','prestito_condizionato'].includes(tr.tipo));
-
-        const results = [];
-        // Note scritte a mano nella trattativa (accordi non modellati come bonus
-        // strutturati): mostrate come promemoria informale nella stessa sezione,
-        // sotto il giocatore a cui si riferiscono — a differenza dei bonus veri
-        // non hanno soglia/completamento, sono solo testo libero da ricordare.
-        const note = [];
-
-        for (const tr of tratt) {
-          if ((tr.note || '').trim()) note.push(tr);
-          try {
-            const bonusList = await getBonusTrattativa(tr.id);
-            if (!bonusList?.length) continue;
-
-            const { data: lr } = await supabase
-              .from('listone')
-              .select('*')
-              .ilike('nome', tr.giocatore)
-              .maybeSingle();
-
-            for (const b of bonusList) {
-              const va = lr ? (() => {
-                switch (b.tipo_bonus) {
-                  case 'partite_voto': return Number(lr.partite_voto || 0);
-                  case 'gol_fatti': return Number(lr.gol_fatti || 0);
-                  case 'assist': return Number(lr.assist || 0);
-                  case 'bonus_tot': return Number(lr.gol_fatti || 0) + Number(lr.assist || 0);
-                  case 'ammonizioni': return Number(lr.ammonizioni || 0);
-                  case 'espulsioni': return Number(lr.espulsioni || 0);
-                  case 'gol_subiti': return Number(lr.gol_subiti || 0);
-                  case 'malus_tot': return Number(lr.ammonizioni || 0) + Number(lr.espulsioni || 0) + Number(lr.gol_subiti || 0);
-                  default: return 0;
-                }
-              })() : null;
-
-              results.push({ bonus: b, trattativa: tr, valoreAttuale: va });
-            }
-          } catch (rowErr) {
-            console.warn('Errore caricamento bonus trattativa:', tr?.id, rowErr?.message || rowErr);
-          }
-        }
-
-        if (!cancelled) { setBonusData(results); setNoteTrattative(note); setRiscattoTrattative(riscatti); }
-      } catch (e) {
-        console.warn('Errore caricamento bonus trattative:', e?.message || e);
-        if (!cancelled) { setBonusData([]); setNoteTrattative([]); setRiscattoTrattative([]); }
-      } finally {
-        if (!cancelled) setLoadingBonus(false);
+    const bonus = trattative.flatMap(trattativa => (byId[trattativa.id] || EMPTY_ROWS).map(bonus => {
+      const stats = statistiche.get(trattativa.giocatore);
+      let valoreAttuale = null;
+      if (stats) {
+        const { gol_fatti, assist, ammonizioni, espulsioni, gol_subiti } = stats;
+        const valori = {
+          ...stats,
+          bonus_tot: Number(gol_fatti || 0) + Number(assist || 0),
+          malus_tot: Number(ammonizioni || 0) + Number(espulsioni || 0) + Number(gol_subiti || 0),
+        };
+        valoreAttuale = Number(valori[bonus.tipo_bonus] || 0);
       }
-    }
-
-    loadBonus();
-
-    const sub = subscribeTrattative(loadBonus);
-    return () => {
-      cancelled = true;
-      supabase.removeChannel(sub);
-    };
+      return { bonus, trattativa, valoreAttuale };
+    }));
+    return [
+      bonus,
+      trattative.filter(t => (t.note || '').trim()),
+      trattative.filter(t => ['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(t.tipo)),
+    ];
   }, [team.name]);
+  const bonusRead = usePageData(3, readBonus, subTab === 'bonus');
+  const { refresh: refreshBonus } = bonusRead;
+  const [bonusData, noteTrattative, riscattoTrattative] = bonusRead.data || [EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS];
+  useEffect(() => {
+    if (subTab !== 'bonus') return;
+    const sub = subscribeTrattative(refreshBonus);
+    return () => supabase.removeChannel(sub);
+  }, [subTab, refreshBonus]);
 
   // ── ALLENATORE ───────────────────────────────────────────────────────────────
   const [coachPreview, setCoachPreview] = useState(null); // nome allenatore di cui mostrare obiettivi
-  useLockBodyScroll(!!coachPreview);
 
   const OBIETTIVI_ALLENATORI = {
     "Guardiola": {
@@ -6337,31 +6236,28 @@ function AltroTab({ team, isAdmin, mySquadra, clubIdentity, onRefreshIdentity })
     },
   };
 
-  const [allenatore, setAllenatore] = useState(null);
-  const [obiettivi, setObiettivi] = useState([]);
-  const [progresso, setProgresso] = useState([]);
-  const [tuttiAllenatori, setTuttiAllenatori] = useState([]);
-  const [loadingAll, setLoadingAll] = useState(true);
   const [savingAll, setSavingAll] = useState(false);
   const [editId, setEditId] = useState(null);
   const [editVal, setEditVal] = useState("");
-  const [moduliTracker, setModuliTracker] = useState([]);
   const canManageObiettivi = isAdmin || mySquadra === team.name;
 
-  const loadAll = useCallback(async () => {
-    const [all, tutti] = await Promise.all([getAllenatoreBySquadra(team.name, STAGIONE_CORRENTE), getAllenatori(STAGIONE_CORRENTE)]);
-    setAllenatore(all); setTuttiAllenatori(tutti);
-    if (all) {
-      const [obs, prog, moduli] = await Promise.all([
-        getObiettiviCarta(all.nome, STAGIONE_CORRENTE),
-        getProgressoObiettivi(team.name, STAGIONE_CORRENTE),
-        getModuloTracker(team.name, STAGIONE_CORRENTE),
-      ]);
-      setObiettivi(obs); setProgresso(prog); setModuliTracker(moduli);
-    }
-    setLoadingAll(false);
+  const readCoach = useCallback(async read => {
+    const [allenatore, elenco] = await Promise.all([
+      read(() => getAllenatoreBySquadra(team.name, STAGIONE_CORRENTE, STRICT_READ)),
+      read(() => getAllenatori(STAGIONE_CORRENTE, STRICT_READ)),
+    ]);
+    const [obiettivi, progresso, moduli] = allenatore ? await Promise.all([
+      read(() => getObiettiviCarta(allenatore.nome, STAGIONE_CORRENTE, STRICT_READ)),
+      read(() => getProgressoObiettivi(team.name, STAGIONE_CORRENTE, STRICT_READ)),
+      read(() => getModuloTracker(team.name, STAGIONE_CORRENTE, STRICT_READ)),
+    ]) : [EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS];
+    return [allenatore, elenco, obiettivi, progresso, moduli];
   }, [team.name]);
-  useEffect(() => { loadAll(); }, [loadAll]);
+  const coachRead = usePageData(5, readCoach, subTab === 'allenatore');
+  const { refresh: loadAll } = coachRead;
+  const [allenatore, tuttiAllenatori, obiettivi, progresso, moduliTracker] =
+    coachRead.data || [null, EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS];
+  useLockBodyScroll(Boolean(coachPreview) && subTab === 'allenatore' && !hasPendingPageData(coachRead));
 
   async function handleScegli(nome) {
     if (!window.confirm(`Scegli ${nome}? Costo: 5M`)) return;
@@ -6469,8 +6365,6 @@ Gli obiettivi verranno azzerati.`;
   const moduliStats = conteggioModuliAllenatore(moduliTracker, allenatore);
 
   // ── INVESTIMENTI ─────────────────────────────────────────────────────────────
-  const [investimenti, setInvestimenti] = useState([]);
-  const [, setLoadingInv] = useState(true);
   const [savingInv, setSavingInv] = useState(false);
   const [editGuad, setEditGuad] = useState(null);
   const [catFilter, setCatFilter] = useState("tutti");
@@ -6483,11 +6377,12 @@ Gli obiettivi verranno azzerati.`;
   }, []);
   const canManageInv = isAdmin || mySquadra === team.name;
 
-  const loadInv = useCallback(async () => {
-    const inv = await cachedFetch('investimenti_' + team.name, () => getInvestimenti(team.name), 600000);
-    setInvestimenti(inv||[]); setLoadingInv(false);
-  }, [team.name]);
-  useEffect(() => { loadInv(); }, [loadInv]);
+  const readInvestimenti = useCallback(read => read(() =>
+    cachedPageRead('investimenti_' + team.name, () => getInvestimenti(team.name, undefined, STRICT_READ))
+  ), [team.name]);
+  const investmentRead = usePageData(1, readInvestimenti, subTab === 'investimenti');
+  const { refresh: loadInv } = investmentRead;
+  const investimenti = investmentRead.data || EMPTY_ROWS;
 
   async function handleAcquista(item) {
     if (!window.confirm(`Acquistare "${item.nome}" per ${item.costo}M?\n\n${item.desc}`)) return;
@@ -6661,7 +6556,21 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
   // raccoglie quella che prima era la colonna laterale sempre visibile
   // (stemma/maglie/palmarès/storia/rivalità/Telegram), non più una sidebar
   // fissa ma una sua sotto-sezione dedicata.
-  const [subTab, setSubTab] = useState('home');
+  const isMine = mySquadra === team.name;
+  const hasRivale = Boolean(clubIdentity?.rivali);
+  const loadDescription = useCallback(read => Promise.all([
+    read(() => hasRivale ? getStatisticheRivalita(team.name) : null),
+    read(async () => {
+      if (!isMine) return null;
+      const { data, error } = await supabase.from('telegram_registrations')
+        .select('username, registered_at').eq('squadra', team.name).maybeSingle();
+      if (error) throw error;
+      return data;
+    }),
+  ]), [hasRivale, isMine, team.name]);
+  const descriptionRead = usePageData(2, loadDescription, subTab === 'descrizione');
+  const [rivalStats, telegramRegistration] = descriptionRead.data || [null, null];
+
   const SUB_TABS = [
     { key: 'bonus', label: '📊 Bonus' },
     { key: 'allenatore', label: '🎩 Allenatore' },
@@ -6688,7 +6597,9 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
       )}
 
       {/* ══ 1. BONUS TRATTATIVE ══ */}
-      {subTab==='bonus' && (
+      {subTab === 'bonus' && hasPendingPageData(bonusRead) &&
+        <PageLoading name="Bonus" code="BONUS-CLUB" sources={[bonusRead]} />}
+      {subTab === 'bonus' && !hasPendingPageData(bonusRead) && (
       <div>
         <div
           onClick={() => setBonusSectionOpen(v => !v)}
@@ -6700,8 +6611,7 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
           <span style={{ fontSize:11, color:"#666" }}>{bonusSectionOpen ? "▴ Chiudi" : "▾ Apri"}</span>
         </div>
         {bonusSectionOpen && (
-        loadingBonus?<div style={{ fontSize:12,color:"#555" }}>Caricamento...</div>
-        :giocatoriBonusENote.length===0?<div style={{ fontSize:12,color:"#555",fontStyle:"italic",background:"#ffffff06",border:"1px solid #ffffff10",borderRadius:10,padding:"14px" }}>Nessun bonus o nota attiva nelle trattative.</div>
+        giocatoriBonusENote.length===0?<div style={{ fontSize:12,color:"#555",fontStyle:"italic",background:"#ffffff06",border:"1px solid #ffffff10",borderRadius:10,padding:"14px" }}>Nessun bonus o nota attiva nelle trattative.</div>
         :<div style={{ display:"flex",flexDirection:"column",gap:8 }}>
           {(bonusRecap.entrata>0||bonusRecap.uscita>0) && (
             <div style={{ display:"flex",gap:8,marginBottom:2 }}>
@@ -6811,11 +6721,12 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
       )}
 
       {/* ══ 2. ALLENATORE ══ */}
-      {subTab==='allenatore' && (
+      {subTab === 'allenatore' && hasPendingPageData(coachRead) &&
+        <PageLoading name="Allenatore" code="ALLENATORE" sources={[coachRead]} />}
+      {subTab === 'allenatore' && !hasPendingPageData(coachRead) && (
       <div>
         <div style={{ fontSize:11,fontWeight:700,color:"#a855f7",letterSpacing:"0.1em",marginBottom:12 }}>🎩 ALLENATORE · {STAGIONE_CORRENTE}</div>
-        {loadingAll?<div style={{ fontSize:12,color:"#555" }}>Caricamento...</div>
-        :allenatore?(
+        {allenatore?(
           <>
             <div style={{ background:"linear-gradient(135deg,#6366f118,#a855f718)",border:"1.5px solid #6366f133",borderRadius:14,padding:16,marginBottom:12 }}>
               <div style={{ display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:8 }}>
@@ -7028,7 +6939,9 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
       )}
 
       {/* ══ 3. INVESTIMENTI ══ */}
-      {subTab==='investimenti' && (
+      {subTab === 'investimenti' && hasPendingPageData(investmentRead) &&
+        <PageLoading name="Investimenti" code="INVESTIMENTI" sources={[investmentRead]} />}
+      {subTab === 'investimenti' && !hasPendingPageData(investmentRead) && (
       <div>
         <div style={{ fontSize:11,fontWeight:700,color:"#f59e0b",letterSpacing:"0.1em",marginBottom:12 }}>💼 INVESTIMENTI</div>
         <div style={{ display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:8,marginBottom:12 }}>
@@ -7263,7 +7176,9 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
       {/* ══ 4. DESCRIZIONE — ex colonna laterale "Club Identity" (stemma,
           maglie, palmarès, storia, rivalità, registrazione Telegram), ora
           sotto-sezione dedicata invece di una sidebar sempre visibile. ══ */}
-      {subTab==='descrizione' && (
+      {subTab === 'descrizione' && hasPendingPageData(descriptionRead) &&
+        <PageLoading name="Descrizione del club" code="DESCRIZIONE" sources={[descriptionRead]} />}
+      {subTab === 'descrizione' && !hasPendingPageData(descriptionRead) && (
         <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
           <ClubIdentityRight
             team={team}
@@ -7271,9 +7186,10 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
             isAdmin={isAdmin}
             mySquadra={mySquadra}
             onRefresh={onRefreshIdentity}
+            rivalStats={rivalStats}
           />
           {mySquadra === team.name && (
-            <TelegramRegistrationCard squadra={team.name} />
+            <TelegramRegistrationCard squadra={team.name} reg={telegramRegistration} />
           )}
         </div>
       )}
@@ -7557,21 +7473,50 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
   const setTab = (newTab) => {
     navigate(`/presidente/${team.id}/${newTab}`, { replace: false });
   };
-  const [rosaPlayers, setRosaPlayers] = useState([]);
-  const [contrattiScadenza, setContrattiScadenza] = useState([]);
   const [pagandoStipendi, setPagandoStipendi] = useState(false);
-  const [clubIdentity, setClubIdentity] = useState(null);
-  const [, setObiettivi] = useState([]);
-
-  const [scAllenatore, setScAllenatore] = useState(0);
-  const [allenatoreNome, setAllenatoreNome] = useState(null);
-  const [scBonusInvestimenti, setScBonusInvestimenti] = useState(0);
   const [bilancioLive, setBilancioLive] = useState(team.bilancio);
   useEffect(() => { setBilancioLive(team.bilancio); }, [team.bilancio]);
+
+  const teamName = team.name;
+  const readTeam = useCallback(read => Promise.all([
+    read(() => cachedPageRead('rosa_' + teamName, () => getRosa(teamName))),
+    read(() => cachedPageRead('contratti_' + teamName, () => getContrattiInScadenza(teamName))),
+    read(() => cachedPageRead('identity_' + teamName, () => getClubIdentity(teamName, STRICT_READ), 1800000)),
+    read(() => getSCAllenatore(teamName, STRICT_READ)),
+    read(() => getAllenatoreBySquadra(teamName, STAGIONE_CORRENTE, STRICT_READ)),
+    read(() => cachedPageRead('effetti_inv_' + teamName, () => getEffettiInvestimenti(teamName, undefined, STRICT_READ))),
+    read(() => cachedPageRead('classifica', () => getClassifica(STRICT_READ))),
+  ]), [teamName]);
+  const teamRead = usePageData(7, readTeam);
+  const { refresh: refreshTeam } = teamRead;
+  const [rosa, contrattiScadenza, clubIdentity, scAllenatore, allenatore, effetti, classifica] =
+    teamRead.data || [EMPTY_ROWS, EMPTY_ROWS, null, 0, null, null, EMPTY_ROWS];
+  const rosaPlayers = (rosa || EMPTY_ROWS).filter(p => !p.in_vivaio);
+  const allenatoreNome = allenatore?.nome;
+  const scBonusInvestimenti = Number(effetti?.scBonusInvestimenti || 0);
+  const posizione = classifica.findIndex(r => r.squadra === teamName);
+  const posizioneLega = posizione < 0 ? null : posizione + 1;
+
+  const loadClubIdentity = useCallback(() => {
+    cacheInvalidate('identity_' + teamName);
+    return refreshTeam();
+  }, [teamName, refreshTeam]);
+
   useEffect(() => {
-    cachedFetch('effetti_inv_' + team.name, () => getEffettiInvestimenti(team.name), 600000)
-      .then(e => setScBonusInvestimenti(Number(e?.scBonusInvestimenti || 0)));
-  }, [team.name]);
+    const subRosa = subscribeRosa(teamName, () => {
+      cacheInvalidate('rosa_' + teamName);
+      cacheInvalidate('contratti_' + teamName);
+      refreshTeam();
+    });
+    const subClassifica = subscribeClassifica(() => {
+      cacheInvalidate('classifica');
+      refreshTeam();
+    });
+    return () => {
+      supabase.removeChannel(subRosa);
+      supabase.removeChannel(subClassifica);
+    };
+  }, [teamName, refreshTeam]);
 
   // Salary cap: stipendi rosa + 5M staff allenatore (se carta scelta)
   const salaryCapRosa = rosaPlayers.reduce((s, p) => s + calcolaStipCorretto(p.quot, p.anni_contratto, p.anni), 0);
@@ -7589,64 +7534,11 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
     ? Math.floor((new Date() - new Date(team.scNegativoDal)) / 86400000)
     : 0;
 
-  const loadRosaStipendi = useCallback(async ({ force = false } = {}) => {
-    if (force) cacheInvalidate('rosa_' + team.name);
-    // Ricalcolate qui (invece di leggere dallo state) per evitare una race con
-    // gli altri fetch in parallelo nell'useEffect di mount qui sotto: il
-    // controllo SC-negativo deve usare stipendio allenatore + bonus
-    // investimenti aggiornati, non valori di stato potenzialmente non ancora
-    // popolati al primo giro.
-    const [data, scAll, effetti] = await Promise.all([
-      cachedFetch('rosa_' + team.name, () => getRosa(team.name), 600000),
-      getSCAllenatore(team.name),
-      cachedFetch('effetti_inv_' + team.name, () => getEffettiInvestimenti(team.name), 600000),
-    ]);
-    if (data) {
-      const rosaAttiva = data.filter(p => !p.in_vivaio);
-      setRosaPlayers(rosaAttiva);
-      const scRosa = rosaAttiva.reduce((s, p) => s + calcolaStipCorretto(p.quot, p.anni_contratto, p.anni), 0);
-      const scTotale = parseFloat((scRosa + Number(scAll || 0)).toFixed(2));
-      const limite = 75 + Number(team.scBonusObiettivi || 0) + Number(effetti?.scBonusInvestimenti || 0);
-      if (!scEsenteGiuLug) await aggiornaSCNegativo(team.name, scTotale, oggi, limite);
-    }
-  }, [team.name]);
-
-  const loadContratti = useCallback(async ({ force = false } = {}) => {
-    if (force) cacheInvalidate('contratti_' + team.name);
-    const data = await cachedFetch('contratti_' + team.name, () => getContrattiInScadenza(team.name), 600000);
-    if (data) setContrattiScadenza(data);
-  }, [team.name]);
-
-  const loadClubIdentity = useCallback(async () => {
-    const data = await cachedFetch('identity_' + team.name, () => getClubIdentity(team.name), 1800000);
-    if (data) setClubIdentity(data);
-  }, [team.name]);
-
-  const loadObiettivi = useCallback(async () => {
-    const data = await getObiettivi(team.name); // no cache: cambia spesso
-    if (data) setObiettivi(data);
-  }, [team.name]);
-
   useEffect(() => {
-    // Lancia tutto in parallelo invece di sequenziale
-    Promise.all([
-      loadRosaStipendi(),
-      loadContratti(),
-      loadClubIdentity(),
-      loadObiettivi(),
-      getSCAllenatore(team.name).then(setScAllenatore),
-      getAllenatoreBySquadra(team.name, STAGIONE_CORRENTE).then(a => setAllenatoreNome(a?.nome || null)),
-    ]);
-    const subObj = subscribeObiettivi(team.name, loadObiettivi);
-    const subRosa = subscribeRosa(team.name, () => {
-      loadRosaStipendi({ force: true });
-      loadContratti({ force: true });
-    });
-    return () => {
-      supabase.removeChannel(subObj);
-      supabase.removeChannel(subRosa);
-    };
-  }, [loadRosaStipendi, loadContratti, loadClubIdentity, loadObiettivi, team.name]);
+    if (!teamRead.data || scEsenteGiuLug) return;
+    aggiornaSCNegativo(teamName, salaryCapUsato, oggi, salaryCapLimite)
+      .catch(error => console.warn('Aggiornamento Salary Cap:', error));
+  }, [teamRead.data, teamName, salaryCapUsato, oggi, salaryCapLimite, scEsenteGiuLug]);
 
   async function handlePagaStipendi() {
     if (!isAdmin) return;
@@ -7664,10 +7556,6 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
     finally { setPagandoStipendi(false); }
   }
 
-  const loadAll = useCallback(async () => {
-    await Promise.all([loadRosaStipendi(), loadContratti(), loadObiettivi()]);
-  }, [loadRosaStipendi, loadContratti, loadObiettivi]);
-
   // "Altro" diventa "Club" solo come etichetta visiva — la key resta "altro"
   // e AltroTab (bonus/allenatore/investimenti) non viene toccata: nessuna
   // funzione si sposta, cambia solo il nome mostrato nel tab bar.
@@ -7677,16 +7565,9 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
     { key: "altro",     label: "Club"      },
   ];
 
-  const [posizioneLega, setPosizioneLega] = useState(null);
-  useEffect(() => {
-    const load = () => getClassifica().then(rows => {
-      const idx = (rows || []).findIndex(r => r.squadra === team.name);
-      setPosizioneLega(idx >= 0 ? idx + 1 : null);
-    });
-    load();
-    const sub = subscribeClassifica(load);
-    return () => supabase.removeChannel(sub);
-  }, [team.name]);
+  if (hasPendingPageData(teamRead)) {
+    return <PageLoading name={team.name} code="SQUADRA" sources={[teamRead]} />;
+  }
 
   return (
     <div>
@@ -7755,7 +7636,7 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
                 handlePagaStipendi={handlePagaStipendi}
                 isAdmin={isAdmin}
                 mySquadra={mySquadra}
-                onRefresh={loadAll}
+                onRefresh={refreshTeam}
                 onBilancioChange={setBilancioLive}
               />
             )}
@@ -7802,16 +7683,7 @@ function ImageSlot({ kind, url, label, slotStyle, canEdit, uploading, teamName, 
 }
 
 /* ─── TELEGRAM REGISTRATION CARD ────────────────────────────────────────────── */
-function TelegramRegistrationCard({ squadra }) {
-  const [reg, setReg] = useState(null);
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    // Load current registration status from supabase
-    supabase.from('telegram_registrations').select('chat_id, username, registered_at').eq('squadra', squadra).single()
-      .then(({ data }) => { setReg(data || null); setLoaded(true); });
-  }, [squadra]);
-
+function TelegramRegistrationCard({ squadra, reg }) {
   // Build the deep-link URL using base64url of the squad name
   const botUsername = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || '';
   const b64 = typeof btoa !== 'undefined'
@@ -7826,9 +7698,7 @@ function TelegramRegistrationCard({ squadra }) {
         <span style={{ fontSize: 13, fontWeight: 800, color: '#c7d2fe' }}>Notifiche Telegram</span>
       </div>
 
-      {!loaded && <div style={{ fontSize: 11, color: '#555' }}>Caricamento…</div>}
-
-      {loaded && reg && (
+      {reg && (
         <div style={{ background: '#10b98110', border: '1px solid #10b98130', borderRadius: 9, padding: '8px 12px', marginBottom: 10 }}>
           <div style={{ fontSize: 11, color: '#10b981', fontWeight: 700 }}>✓ Registrato</div>
           <div style={{ fontSize: 10, color: '#666', marginTop: 2 }}>
@@ -7837,7 +7707,7 @@ function TelegramRegistrationCard({ squadra }) {
         </div>
       )}
 
-      {loaded && !reg && (
+      {!reg && (
         <div style={{ fontSize: 11, color: '#888', marginBottom: 10, lineHeight: 1.5 }}>
           Ricevi notifiche private su Telegram per trattative, aste e movimenti.
         </div>
@@ -7866,34 +7736,24 @@ function TelegramRegistrationCard({ squadra }) {
 // possibile ricostruire da lì vittoria/pareggio/sconfitta (l'importo è un
 // totale aggregato con gol/bonus giocatori), quindi si mostra solo il
 // conteggio delle sfide già giocate in stagione, non l'esito.
-function RivalTracker({ squadra, rivale }) {
-  const [dati, setDati] = useState(null); // { vittorie, pareggi, sconfitte, nonTracciate, giornate }
+async function getStatisticheRivalita(squadra) {
+  const now = new Date();
+  const startYear = now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1;
+  const inizio = `${startYear}-06-01`;
+  const fine = `${startYear + 1}-05-31`;
+  const movimenti = await getMovimenti(squadra, { dataMin: inizio });
+  const match = (movimenti || EMPTY_ROWS).filter(m => m.descrizione?.includes('(vs rivale)') && m.data >= inizio && m.data <= fine);
+  const giornate = match.map(m => m.descrizione.match(/giornata (\d+)/)?.[1]).filter(Boolean).map(Number);
+  return {
+    vittorie: match.filter(m => m.risultato === 'V').length,
+    pareggi: match.filter(m => m.risultato === 'P').length,
+    sconfitte: match.filter(m => m.risultato === 'S').length,
+    nonTracciate: match.filter(m => !m.risultato).length,
+    giornate: [...new Set(giornate)].sort((a, b) => a - b),
+  };
+}
 
-  useEffect(() => {
-    if (!squadra || !rivale) return;
-    let cancelled = false;
-    const y = new Date().getFullYear(), m = new Date().getMonth() + 1, d = new Date().getDate();
-    const startYear = (m > 6 || (m === 6 && d >= 1)) ? y : y - 1;
-    const inizio = `${startYear}-06-01`, fine = `${startYear + 1}-05-31`;
-    // dataMin server-side: evita di riscaricare tutto lo storico movimenti
-    // della squadra solo per contare le sfide vs rivale di questa stagione.
-    getMovimenti(squadra, { dataMin: inizio }).then(movs => {
-      if (cancelled) return;
-      const match = (movs || []).filter(mv => mv.descrizione?.includes('(vs rivale)') && mv.data >= inizio && mv.data <= fine);
-      const nums = match
-        .map(mv => { const mm = mv.descrizione.match(/giornata (\d+)/); return mm ? Number(mm[1]) : null; })
-        .filter(n => n !== null);
-      setDati({
-        vittorie: match.filter(mv => mv.risultato === 'V').length,
-        pareggi: match.filter(mv => mv.risultato === 'P').length,
-        sconfitte: match.filter(mv => mv.risultato === 'S').length,
-        nonTracciate: match.filter(mv => !mv.risultato).length,
-        giornate: [...new Set(nums)].sort((a, b) => a - b),
-      });
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [squadra, rivale]);
-
+function RivalTracker({ dati }) {
   if (!dati) return null;
   const max = 5;
   const totale = dati.vittorie + dati.pareggi + dati.sconfitte + dati.nonTracciate;
@@ -7918,7 +7778,7 @@ function RivalTracker({ squadra, rivale }) {
 }
 
 /* ─── CLUB IDENTITY RIGHT PANEL ─────────────────────────────────────────────── */
-function ClubIdentityRight({ team, clubIdentity, isAdmin, mySquadra, onRefresh }) {
+function ClubIdentityRight({ team, clubIdentity, isAdmin, mySquadra, onRefresh, rivalStats }) {
   const canEdit = isAdmin || mySquadra === team.name;
   const [uploading, setUploading] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -8103,7 +7963,7 @@ function ClubIdentityRight({ team, clubIdentity, isAdmin, mySquadra, onRefresh }
             {editing && !canEditRivale && (
               <div style={{ fontSize: 9, color: "#555", marginTop: 2 }}>Le scelte di rivale/gemellato sono bloccate dall'admin</div>
             )}
-            {!editing && clubIdentity?.rivali && <RivalTracker squadra={team.name} rivale={clubIdentity.rivali} />}
+            {!editing && clubIdentity?.rivali && <RivalTracker dati={rivalStats} />}
           </div>
         </div>
       </div>
@@ -8442,40 +8302,31 @@ function RosaCompareTable({ nome, dati, colore }) {
   );
 }
 
-function CompareRosePage({ teams }) {
+function CompareRosePage({ teams, trattative }) {
   const [nomeA, setNomeA] = useState(teams?.[0]?.name || "");
   const [nomeB, setNomeB] = useState(teams?.[1]?.name || "");
-  const [datiA, setDatiA] = useState(null);
-  const [datiB, setDatiB] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [h2h, setH2h] = useState(null);
   const [simGiocatore, setSimGiocatore] = useState(""); // "A::<id>" oppure "B::<id>"
 
-  // ── H2H: storico trattative concluse tra le due squadre selezionate ──────
-  useEffect(() => {
-    if (!nomeA || !nomeB || nomeA === nomeB) { setH2h(null); return; }
-    let cancelled = false;
-    cachedFetch('trattative_tutte', getTrattative, 120000).then(tutte => {
-      if (cancelled) return;
-      const concluse = (tutte || []).filter(t =>
-        ['completata', 'accettata', 'clausola_eseguita'].includes(t.stato) &&
-        ((t.da_squadra === nomeA && t.a_squadra === nomeB) || (t.da_squadra === nomeB && t.a_squadra === nomeA))
-      );
-      const valoreTotale = concluse.reduce((s, t) => s + Number(t.prezzo || 0), 0);
-      const perTipo = {};
-      concluse.forEach(t => { perTipo[t.tipo] = (perTipo[t.tipo] || 0) + 1; });
-      setH2h({ concluse, valoreTotale, perTipo });
-    }).catch(() => setH2h(null));
-    return () => { cancelled = true; };
-  }, [nomeA, nomeB]);
+  const concluse = trattative.filter(t =>
+    ['completata', 'accettata', 'clausola_eseguita'].includes(t.stato) &&
+    ((t.da_squadra === nomeA && t.a_squadra === nomeB) || (t.da_squadra === nomeB && t.a_squadra === nomeA))
+  );
+  const perTipo = {};
+  for (const t of concluse) perTipo[t.tipo] = (perTipo[t.tipo] || 0) + 1;
+  const h2h = nomeA && nomeB && nomeA !== nomeB ?
+    { concluse, perTipo, valoreTotale: concluse.reduce((sum, t) => sum + Number(t.prezzo || 0), 0) } : null;
 
-  async function caricaDati(nome, team) {
-    if (!nome || !team) return null;
-    const [rosa, scAllenatore, effetti] = await Promise.all([
-      cachedFetch('rosa_light_' + nome, () => getRosaLight(nome), 600000),
-      getSCAllenatore(nome),
-      getEffettiInvestimenti(nome),
-    ]);
+  const loadComparison = useCallback(read => Promise.all([nomeA, nomeB].map(nome => Promise.all([
+    read(() => cachedPageRead('rosa_light_' + nome, () => getRosaLight(nome, STRICT_READ))),
+    read(() => getSCAllenatore(nome, STRICT_READ)),
+    read(() => getEffettiInvestimenti(nome, undefined, STRICT_READ)),
+  ]))), [nomeA, nomeB]);
+  const comparisonRead = usePageData(6, loadComparison);
+
+  function calcolaConfronto(nome, data) {
+    const team = teams?.find(t => t.name === nome);
+    if (!data || !team) return null;
+    const [rosa, scAllenatore, effetti] = data;
     const rosaAttiva = (rosa || []).filter(p => !p.in_vivaio);
     const scRosa = rosaAttiva.reduce((s, p) => s + calcolaStipCorretto(p.quot, p.anni_contratto, p.anni), 0);
     const scUsato = parseFloat((scRosa + Number(scAllenatore || 0)).toFixed(2));
@@ -8497,16 +8348,8 @@ function CompareRosePage({ teams }) {
     };
   }
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    Promise.all([
-      caricaDati(nomeA, teams?.find(t => t.name === nomeA)),
-      caricaDati(nomeB, teams?.find(t => t.name === nomeB)),
-    ]).then(([a, b]) => { if (!cancelled) { setDatiA(a); setDatiB(b); setLoading(false); } });
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nomeA, nomeB, teams]);
+  const datiA = calcolaConfronto(nomeA, comparisonRead.data?.[0]);
+  const datiB = calcolaConfronto(nomeB, comparisonRead.data?.[1]);
 
   const sel = { ...FIELD, fontWeight: 700 };
   const righeMetriche = [
@@ -8538,7 +8381,9 @@ function CompareRosePage({ teams }) {
         </select>
       </div>
 
-      {loading || !datiA || !datiB ? <div style={{ color: "#555", fontSize: 12 }}>Caricamento...</div> : (
+      {hasPendingPageData(comparisonRead) ?
+        <PageLoading name="Confronto rose" code="CONFRONTO-ROSE" sources={[comparisonRead]} /> :
+        datiA && datiB && (
         <>
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -8646,14 +8491,11 @@ function CompareRosePage({ teams }) {
 
 /* ─── COMPARATORE GIOCATORI ─────────────────────────────────────────────────── */
 function ComparePlayersPage({ teams }) {
-  const [listone, setListone] = useState(null);
+  const listoneRead = usePageData(1, readListonePage);
+  const listone = listoneRead.data;
   const [search, setSearch] = useState("");
   const [selezionati, setSelezionati] = useState([]); // fino a 5 righe del listone
   const [quotReali, setQuotReali] = useState({}); // nome -> quot_reale, solo per i rostrati (vedi getQuotRealeByNomi)
-
-  useEffect(() => {
-    cachedFetch('listone', getListone, 600000).then(d => setListone(d || []));
-  }, []);
 
   useEffect(() => {
     getQuotRealeByNomi(selezionati.map(p => p.nome)).then(setQuotReali);
@@ -8700,6 +8542,10 @@ function ComparePlayersPage({ teams }) {
     { label: "Rigori segnati", get: p => p.rigori_segnati ?? "—", val: p => p.rigori_segnati, direction: "higher" },
     { label: "Rigori sbagliati", get: p => p.rigori_sbagliati ?? "—", val: p => p.rigori_sbagliati, direction: "lower" },
   ];
+
+  if (hasPendingPageData(listoneRead)) {
+    return <PageLoading name="Confronto giocatori" code="CONFRONTO-GIOCATORI" sources={[listoneRead]} />;
+  }
 
   const inp = { ...FIELD, width: 260 };
 
@@ -8767,13 +8613,12 @@ function ComparePlayersPage({ teams }) {
   );
 }
 
-function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMercato }) {
+function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [tab, setTab] = useState("trattative");
   const [mercatoSection, setMercatoSection] = useState(() => new URLSearchParams(location.search).get("section") || "home");
   const [showAltroMenu, setShowAltroMenu] = useState(false);
-  useLockBodyScroll(showAltroMenu);
   // Se si arriva da un link tipo "/mercato?section=svincolati" mentre la pagina
   // Mercato è già montata (es. click su un giocatore dal Listone), la sezione
   // va sincronizzata anche dopo il mount, non solo allo stato iniziale.
@@ -8782,18 +8627,10 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     if (s && s !== mercatoSection) setMercatoSection(s);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
-  const [trattative, setTrattative] = useState([]);
-  const [aste, setAste] = useState([]);
-  const [asteSvinc, setAsteSvinc] = useState([]);
-  const [cedibili, setCedibili] = useState([]);
-  const [loadingCedibili, setLoadingCedibili] = useState(true);
-  const loadCedibili = useCallback(async () => {
-    setLoadingCedibili(true);
-    const data = await getGiocatoriCedibili();
-    setCedibili(data || []);
-    setLoadingCedibili(false);
-  }, []);
-  useEffect(() => { loadCedibili(); }, [loadCedibili]);
+  const loadCedibili = useCallback(read => read(() => getGiocatoriCedibili(STRICT_READ)), []);
+  const cedibiliRead = usePageData(1, loadCedibili, mercatoSection === "trasferimenti");
+  const cedibili = cedibiliRead.data || EMPTY_ROWS;
+  const loadingCedibili = cedibiliRead.done < cedibiliRead.total;
   const [cedSearch, setCedSearch] = useState("");
   const [cedFilterSquadra, setCedFilterSquadra] = useState("tutte");
   const [cedFilterRuolo, setCedFilterRuolo] = useState("tutti");
@@ -8810,16 +8647,12 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     list = [...list].sort((a, b) => String(a.squadra || "").localeCompare(String(b.squadra || "")));
     return list;
   }, [cedibili, cedSearch, cedFilterSquadra, cedFilterRuolo, cedFilterTipo]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [showAstaForm, setShowAstaForm] = useState(false);
   const [now, setNow] = useState(new Date());
   const [rispostaInCorso, setRispostaInCorso] = useState({});
-  const [bonusByTrattativa, setBonusByTrattativa] = useState({});
-  const [ricompre, setRicompre] = useState([]);
   const [ricompraBusy, setRicompraBusy] = useState(null);
-  const loadRicompre = useCallback(() => getRicompreDisponibili().then(setRicompre).catch(e=>console.warn('Ricompre:',e.message)),[]);
-  useEffect(() => { loadRicompre(); },[loadRicompre]);
   // Popup dettaglio (trattativa in attesa / storico, operazione in home) —
   // stesso pattern bottom-sheet/modale già usato altrove nell'app, al posto
   // dei vecchi accordion "▾ Dettagli" che occupavano spazio in pagina.
@@ -8880,7 +8713,6 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
   // Form nuova asta
   const emptyAstaForm = { giocatore: "", quot: "", tipo_asta: "rialzo", note: "" };
   const [astaForm, setAstaForm] = useState(emptyAstaForm);
-  const [myRosa, setMyRosa] = useState([]);
   const [showAstaPlayerPicker, setShowAstaPlayerPicker] = useState(false);
   const [salvandoTrattativa, setSalvandoTrattativa] = useState(false);
 
@@ -8888,38 +8720,68 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
   const squadraMittente = isAdmin ? (form.squadraMittente || mySquadra) : mySquadra;
   const mercato = getMercatoStatus();
 
-  // Svincoli recenti della propria squadra — per l'home Mercato ("ultime
-  // operazioni concluse"), unica fonte che li registra oggi è l'audit log
-  // (gli svincoli non passano dalla tabella trattative/aste).
-  const [svincoliRecenti, setSvincoliRecenti] = useState([]);
-  useEffect(() => {
-    // Nessun filtro squadra: "Ultime operazioni" in home Mercato mostra le
-    // ultime operazioni di TUTTA la lega, non solo della propria squadra.
-    getAuditLog({ azione: 'svincolo', limit: 8 }).then(rows => setSvincoliRecenti(rows || []));
-  }, []);
+  const loadMarketDetails = useCallback(read => Promise.all([
+    read(async () => {
+      try { return await getRicompreDisponibili(); }
+      catch (error) {
+        if (error.code === 'PGRST205' || error.code === '42P01') return EMPTY_ROWS;
+        throw error;
+      }
+    }),
+    read(() => getAuditLog({ azione: 'svincolo', limit: 8 }, STRICT_READ)),
+    read(async () => {
+      if (!mySquadra) return EMPTY_ROWS;
+      const rosa = await getRosaLight(mySquadra, STRICT_READ);
+      return (rosa || []).filter(p => !p.in_vivaio).sort((a, b) => a.nome.localeCompare(b.nome));
+    }),
+  ]), [mySquadra]);
+  const detailsRead = usePageData(3, loadMarketDetails);
+  const [ricompre, svincoliRecenti, myRosa] = detailsRead.data || [EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS];
 
-  // Badge sulla tab "Svincolati": quante aste in fase offerte hanno tra gli
-  // interessati la mia squadra — stesso concetto delle "aste" pendenti sopra,
-  // giusto per farsi accorgere che è iniziato il momento per mandare l'offerta.
-  const [svincoliOffertePendenti, setSvincoliOffertePendenti] = useState(0);
+  const loadBadgeSvincoli = useCallback(read => read(async () => {
+    if (!mySquadra) return 0;
+    const { data: asteAperte, error: erroreAste } = await supabase.from('aste_svincolati')
+      .select('giocatore').eq('stato', 'raccolta_offerte');
+    if (erroreAste) throw erroreAste;
+    if (!asteAperte?.length) return 0;
+    const { data: mieChiamate, error: erroreChiamate } = await supabase.from('chiamate')
+      .select('giocatore').eq('squadra', mySquadra).eq('stato', 'in_asta');
+    if (erroreChiamate) throw erroreChiamate;
+    const nomi = new Set((mieChiamate || []).map(c => c.giocatore));
+    return asteAperte.filter(a => nomi.has(a.giocatore)).length;
+  }), [mySquadra]);
+  const badgeRead = usePageData(1, loadBadgeSvincoli);
+  const { refresh: refreshBadge } = badgeRead;
+  const svincoliOffertePendenti = badgeRead.data ?? 0;
   useEffect(() => {
     if (!mySquadra) return;
-    let cancelled = false;
-    async function loadBadgeSvincoli() {
-      const { data: asteAperte } = await supabase.from('aste_svincolati')
-        .select('id, giocatore').eq('stato', 'raccolta_offerte');
-      if (!asteAperte?.length) { if (!cancelled) setSvincoliOffertePendenti(0); return; }
-      const { data: mieChiamate } = await supabase.from('chiamate')
-        .select('giocatore').eq('squadra', mySquadra).eq('stato', 'in_asta');
-      const mieiGiocatori = new Set((mieChiamate || []).map(c => c.giocatore));
-      if (!cancelled) setSvincoliOffertePendenti(asteAperte.filter(a => mieiGiocatori.has(a.giocatore)).length);
-    }
-    loadBadgeSvincoli();
-    const sub = subscribeAsteSvincolati(loadBadgeSvincoli);
-    return () => { cancelled = true; supabase.removeChannel(sub); };
-  }, [mySquadra]);
+    const sub = subscribeAsteSvincolati(refreshBadge);
+    return () => supabase.removeChannel(sub);
+  }, [mySquadra, refreshBadge]);
 
-  const getBonusRows = useCallback((trattativaId) => bonusByTrattativa[trattativaId] || [], [bonusByTrattativa]);
+  const loadMarket = useCallback(async read => {
+    const trattativeRead = read(() => getTrattative(STRICT_READ));
+    const [trattative, aste, asteSvinc, bonusByTrattativa] = await Promise.all([
+      trattativeRead,
+      read(() => getAste(STRICT_READ)),
+      read(() => getAsteSvincolati(null, STRICT_READ)),
+      trattativeRead.then(trattative =>
+        read(() => getBonusTrattativeBatch((trattative || []).map(t => t.id), STRICT_READ))),
+    ]);
+    return { trattative, aste, asteSvinc, bonusByTrattativa };
+  }, []);
+  const operationsRead = usePageData(4, loadMarket);
+  const { refresh: loadAll } = operationsRead;
+  const trattative = operationsRead.data?.trattative || EMPTY_ROWS;
+  const aste = operationsRead.data?.aste || EMPTY_ROWS;
+  const asteSvinc = operationsRead.data?.asteSvinc || EMPTY_ROWS;
+  const bonusByTrattativa = operationsRead.data?.bonusByTrattativa;
+  const offerteInAttesa = offerteRead.data || EMPTY_ROWS;
+  const marketSources = [operationsRead, detailsRead, badgeRead, marketSettingsRead, offerteRead];
+  const waitingForMarket = hasPendingPageData(...marketSources);
+  useLockBodyScroll(showAltroMenu && !waitingForMarket);
+
+  const getBonusRows = useCallback((trattativaId) => bonusByTrattativa?.[trattativaId] || EMPTY_ROWS, [bonusByTrattativa]);
   // Netto per l'acquirente: i bonus che paga lui aumentano il totale
   // potenziale, quelli pagati dal cedente lo riducono (sono soldi che riceve
   // lui, non un costo aggiuntivo per l'acquirente).
@@ -8953,40 +8815,13 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     return () => clearInterval(t);
   }, []);
 
-  const loadAll = useCallback(async () => {
-    // Mercato: dati troppo sensibili per cache lunga.
-    // Dopo accetta/rifiuta/controfferta la UI deve aggiornarsi subito e non mostrare azioni ripetibili.
-    const [t, a, as] = await Promise.all([
-      getTrattative(),
-      getAste(),
-      getAsteSvincolati(),
-    ]);
-    const trattativeList = t || [];
-    // Una sola query per i bonus di TUTTE le trattative invece di N query (una
-    // per trattativa): questo loadAll riparte ad ogni evento realtime su
-    // trattative/aste/aste_svincolati, quindi con la vecchia versione ogni
-    // azione di un qualsiasi utente moltiplicava il carico su tutti i client.
-    setBonusByTrattativa(await getBonusTrattativeBatch(trattativeList.map(tr => tr.id)));
-    setTrattative(trattativeList);
-    setAste(a || []);
-    setAsteSvinc(as || []);
-    setLoading(false);
-  }, []);
-
   const scheduleMercatoRefresh = useDebouncedAsyncTrigger(loadAll, 300);
   useEffect(() => {
-    loadAll();
     const s1 = subscribeTrattative(scheduleMercatoRefresh);
     const s2 = subscribeAste(scheduleMercatoRefresh);
     const s3 = subscribeAsteSvincolati(scheduleMercatoRefresh);
     return () => { supabase.removeChannel(s1); supabase.removeChannel(s2); supabase.removeChannel(s3); };
   }, [loadAll, scheduleMercatoRefresh]);
-
-  useEffect(() => {
-    if (!mySquadra) return;
-    getRosaLight(mySquadra).then(r => setMyRosa((r || []).filter(p => !p.in_vivaio).sort((a,b) => a.nome.localeCompare(b.nome))));
-  }, [mySquadra]);
-
 
   // ── Ricerca giocatore globale per nuova trattativa ─────────────────────────
   useEffect(() => {
@@ -9561,7 +9396,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     ['in attesa', 'in_attesa', 'controproposta'].includes(t.stato) && Date.parse(t.opzione_53_scade_at) > now.getTime());
   const [opzioniRinviate, setOpzioniRinviate] = useState([]);
   const opzione53 = opzioni53.find(t => !opzioniRinviate.includes(t.id));
-  useLockBodyScroll(Boolean(opzione53));
+  useLockBodyScroll(Boolean(opzione53) && !waitingForMarket);
   const astePending = aste.filter(a => a.stato === 'attiva');
   const asteChiuse  = aste.filter(a => a.stato !== 'attiva');
 
@@ -9595,6 +9430,8 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
       tipoLabel: 'Svincolo', raw: s,
     })),
   ].sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 8);
+
+  if (waitingForMarket) return <PageLoading name="Mercato" code="MERCATO" sources={marketSources} />;
 
   const sel = { ...FIELD, width: "100%" };
   const inp = { ...sel };
@@ -9640,17 +9477,17 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
       )}
 
       {/* ── Banner stato mercato ── */}
-      {statoMercato && (
+      {mercato && (
         <div style={{
           padding: "10px 16px", borderRadius: 10, marginBottom: 4,
-          background: statoMercato.aperto ? "#10b98112" : "#ef444412",
-          border: `1px solid ${statoMercato.aperto ? "#10b98130" : "#ef444430"}`,
+          background: mercato.aperto ? "#10b98112" : "#ef444412",
+          border: `1px solid ${mercato.aperto ? "#10b98130" : "#ef444430"}`,
           display: "flex", alignItems: "center", gap: 10,
         }}>
-          <span style={{ fontSize: 18 }}>{statoMercato.aperto ? "🟢" : "🔴"}</span>
+          <span style={{ fontSize: 18 }}>{mercato.aperto ? "🟢" : "🔴"}</span>
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700, color: statoMercato.aperto ? "#10b981" : "#ef4444" }}>
-              Mercato {statoMercato.aperto ? `aperto — sessione ${statoMercato.periodo}` : "chiuso"}
+            <div style={{ fontSize: 12, fontWeight: 700, color: mercato.aperto ? "#10b981" : "#ef4444" }}>
+              Mercato {mercato.aperto ? `aperto · ${mercato.label}` : "chiuso"}
             </div>
           </div>
         </div>
@@ -9670,7 +9507,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                   <button disabled={ricompraBusy!==null} onClick={async()=>{
                     if(!window.confirm(`Esercitare la ricompra di ${r.giocatore} per ${r.prezzo}M? Operazione immediata e definitiva.`))return;
                     setRicompraBusy(r.trattativa_id);
-                    try{await esercitaRicompra(r.trattativa_id);await loadRicompre();await loadAll();alert('Ricompra completata.');}
+                    try{await esercitaRicompra(r.trattativa_id);await detailsRead.refresh();await loadAll();alert('Ricompra completata.');}
                     catch(e){alert(`Ricompra non riuscita: ${e.message}`)}finally{setRicompraBusy(null)}
                   }} style={{background:'#8b5cf6',border:0,borderRadius:8,padding:'7px 12px',fontSize:11,color:'#fff',cursor:'pointer'}}>{ricompraBusy===r.trattativa_id?'...':'Esercita'}</button>
                 </div>
@@ -9765,17 +9602,19 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
       {mercatoSection === "svincolati" && <SvincolatiPage profile={profile} isAdmin={isAdmin} teams={teams} />}
       {mercatoSection === "listone" && <ListonePage teams={teams} profile={profile} isAdmin={isAdmin} />}
       {mercatoSection === "lista-desideri" && <ListaDesideriPage teams={teams} profile={profile} isAdmin={isAdmin} />}
-      {mercatoSection === "compara-rose" && <CompareRosePage teams={teams} />}
+      {mercatoSection === "compara-rose" && <CompareRosePage teams={teams} trattative={trattative} />}
       {mercatoSection === "compara-giocatori" && <ComparePlayersPage teams={teams} />}
 
-      {mercatoSection === "trasferimenti" && (
+      {mercatoSection === "trasferimenti" && hasPendingPageData(cedibiliRead) &&
+        <PageLoading name="Lista cedibili" code="CEDIBILI" sources={[cedibiliRead]} />}
+      {mercatoSection === "trasferimenti" && !hasPendingPageData(cedibiliRead) && (
         <div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", flexWrap:"wrap", gap:8, marginBottom:14 }}>
             <div>
               <h1 style={{ fontSize: 20, fontWeight: 900, color: "#f0f0f0", fontFamily: "'Bebas Neue',sans-serif", letterSpacing: "1px" }}>🏷️ LISTA CEDIBILI</h1>
               <p style={{ fontSize: 12, color: "#888", marginTop: 2 }}>Giocatori dichiarati cedibili dai presidenti — puramente informativo, nessuna regola collegata.</p>
             </div>
-            <button onClick={loadCedibili} style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid #f59e0b30", background: "#f59e0b10", color: "#f59e0b", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>🔄 Aggiorna</button>
+            <button onClick={cedibiliRead.refresh} style={{ padding: "6px 14px", borderRadius: 999, border: "1px solid #f59e0b30", background: "#f59e0b10", color: "#f59e0b", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>🔄 Aggiorna</button>
           </div>
 
           {/* Filtri */}
@@ -11437,12 +11276,25 @@ function ConflittiListonePage({ teams }) {
   );
 }
 
+const readListonePage = read => read(() => cachedPageRead('listone', () => getListone(STRICT_READ)));
+
+function useDesideriPage(squadra) {
+  const load = useCallback(read => read(() =>
+    squadra ? getListaDesideri(squadra, STRICT_READ) : EMPTY_ROWS), [squadra]);
+  const status = usePageData(1, load);
+  const { refresh } = status;
+  useEffect(() => {
+    if (!squadra) return;
+    const sub = subscribeListaDesideri(squadra, refresh);
+    return () => supabase.removeChannel(sub);
+  }, [squadra, refresh]);
+  return [status.data || EMPTY_ROWS, status];
+}
+
 function ListonePage({ teams, profile, isAdmin }) {
   const navigate = useNavigate();
   const mySquadra = profile?.squadra;
   const [playerPopup, setPlayerPopup] = useState(null); // { team, nome } | { svincolato: nome }
-  const [listone, setListone] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filterRuolo, setFilterRuolo] = useState("tutti");
   const [filterSquadraSerieA, setFilterSquadraSerieA] = useState("tutte");
@@ -11451,31 +11303,10 @@ function ListonePage({ teams, profile, isAdmin }) {
   const [sortBy, setSortBy] = useState("quot");
   const [sortDir, setSortDir] = useState("desc");
   const [visibleCount, setVisibleCount] = useState(50);
-  const [desideri, setDesideri] = useState([]);
-
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      // Il listone (~650 righe) non cambia se non dopo un import in Control Room:
-      // cachedFetch evita di riscaricarlo per intero ogni volta che si torna su
-      // questa pagina (invalidato esplicitamente dopo ogni import riuscito).
-      const data = await cachedFetch('listone', getListone, 600000);
-      setListone(data || []);
-      setLoading(false);
-    })();
-  }, []);
-
-  const loadDesideri = useCallback(() => {
-    if (!mySquadra) return;
-    getListaDesideri(mySquadra).then(setDesideri);
-  }, [mySquadra]);
-
-  useEffect(() => {
-    if (!mySquadra) return;
-    loadDesideri();
-    const sub = subscribeListaDesideri(mySquadra, loadDesideri);
-    return () => supabase.removeChannel(sub);
-  }, [loadDesideri, mySquadra]);
+  const listoneRead = usePageData(1, readListonePage);
+  const listone = listoneRead.data;
+  const [desideri, desideriRead] = useDesideriPage(mySquadra);
+  const loadDesideri = desideriRead.refresh;
 
   const desideriMap = useMemo(() => {
     const map = {};
@@ -11564,7 +11395,8 @@ function ListonePage({ teams, profile, isAdmin }) {
     else navigate(`/mercato?section=svincolati`);
   }
 
-  if (loading) return <div style={{ fontSize: 13, color: "#666", padding: 20 }}>Caricamento listone...</div>;
+  const sources = [listoneRead, desideriRead];
+  if (hasPendingPageData(...sources)) return <PageLoading name="Listone" code="LISTONE" sources={sources} />;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -11677,31 +11509,16 @@ function ListaDesideriPage({ teams, profile, isAdmin }) {
   const navigate = useNavigate();
   const mySquadra = profile?.squadra;
   const [playerPopup, setPlayerPopup] = useState(null); // { team, nome } | { svincolato: nome }
-  const [desideri, setDesideri] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [listone, setListone] = useState(null);
+  const listoneRead = usePageData(1, readListonePage);
+  const listone = listoneRead.data;
+  const [desideri, desideriRead] = useDesideriPage(mySquadra);
+  const loadDesideri = desideriRead.refresh;
   const [search, setSearch] = useState("");
   const [aggiungendo, setAggiungendo] = useState(null); // nome del giocatore in corso di aggiunta
   const [filterRuolo, setFilterRuolo] = useState("tutti");
   const [filterProprieta, setFilterProprieta] = useState("tutti"); // tutti | svincolati | rosa
   const [sortBy, setSortBy] = useState("aggiunta"); // aggiunta | nome | quot | ruolo
   const [sortDir, setSortDir] = useState("desc");
-
-  const loadDesideri = useCallback(() => {
-    if (!mySquadra) return;
-    getListaDesideri(mySquadra).then(data => { setDesideri(data || []); setLoading(false); });
-  }, [mySquadra]);
-
-  useEffect(() => {
-    if (!mySquadra) return;
-    loadDesideri();
-    const sub = subscribeListaDesideri(mySquadra, loadDesideri);
-    return () => supabase.removeChannel(sub);
-  }, [loadDesideri, mySquadra]);
-
-  useEffect(() => {
-    cachedFetch('listone', getListone, 600000).then(setListone);
-  }, []);
 
   function trovaRigaListone(nome) {
     return listone?.find(p => p.nome === nome) || null;
@@ -11774,7 +11591,8 @@ function ListaDesideriPage({ teams, profile, isAdmin }) {
   }
 
   if (!mySquadra) return <div style={{ fontSize: 13, color: "#666", padding: 20 }}>Disponibile solo per i presidenti di squadra.</div>;
-  if (loading) return <div style={{ fontSize: 13, color: "#666", padding: 20 }}>Caricamento...</div>;
+  const sources = [listoneRead, desideriRead];
+  if (hasPendingPageData(...sources)) return <PageLoading name="Lista desideri" code="DESIDERI" sources={sources} />;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -12240,12 +12058,7 @@ function SvincolatiPage({ profile, isAdmin }) {
   const [ruoloFilter, setRuoloFilter] = useState("Tutti");
   const [soloVivaio, setSoloVivaio]   = useState(false);
   const [nascondiFuori, setNascondiFuori] = useState(true); // default: fuori lista nascosti
-  const [chiamate, setChiamate]       = useState([]);
-  const [svincolatiDB, setSvincolatiDB] = useState([]);
-  const [aste, setAste]               = useState([]);
-  const [loading, setLoading]         = useState(true);
   const [showCallForm, setShowCallForm] = useState(null);
-  const [investimenti, setInvestimenti] = useState([]);
   const [, setNow]                    = useState(new Date());
   const [chiamateAttiveAperto, setChiamateAttiveAperto] = useState(true);
   const [asteAttiveAperto, setAsteAttiveAperto]         = useState(true);
@@ -12257,22 +12070,16 @@ function SvincolatiPage({ profile, isAdmin }) {
     return () => clearInterval(t);
   }, []);
 
-  const loadAll = useCallback(async () => {
-    // chiamate/aste sono realtime (loadAll riparte ad ogni evento): NON vanno
-    // messe in cache o l'aggiornamento in tempo reale smetterebbe di funzionare.
-    // svincolati invece cambia raramente (solo dopo uno svincolo/import/asta),
-    // quindi qui la cache evita di riscaricare l'intera tabella ad ogni singolo
-    // evento realtime su chiamate — che è di gran lunga il caso più frequente.
-    const [chiamateData, svincolatiData, asteData, invData] = await Promise.all([
-      getChiamate(), cachedFetch('svincolati_' + STAGIONE_CORRENTE, () => getSvincolatiDB(STAGIONE_CORRENTE), 600000), getAsteSvincolati(),
-      mySquadra ? getInvestimenti(mySquadra) : Promise.resolve([]),
-    ]);
-    if (chiamateData) setChiamate(chiamateData);
-    if (svincolatiData) setSvincolatiDB(svincolatiData);
-    setAste(asteData);
-    setInvestimenti(invData || []);
-    setLoading(false);
-  }, [mySquadra]);
+  const loadSvincolati = useCallback(read => Promise.all([
+    read(getChiamate),
+    read(() => cachedPageRead('svincolati_' + STAGIONE_CORRENTE, () => getSvincolatiDB(STAGIONE_CORRENTE, STRICT_READ))),
+    read(() => getAsteSvincolati(null, STRICT_READ)),
+    read(() => mySquadra ? getInvestimenti(mySquadra, undefined, STRICT_READ) : EMPTY_ROWS),
+  ]), [mySquadra]);
+  const svincolatiRead = usePageData(4, loadSvincolati);
+  const { refresh: loadAll } = svincolatiRead;
+  const [chiamate, svincolatiDB, aste, investimenti] = svincolatiRead.data || [EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS, EMPTY_ROWS];
+  const loading = hasPendingPageData(svincolatiRead);
 
   // Apertura automatica del form "Chiama" quando si arriva da un link
   // "?player=Nome" (es. click su uno svincolato dal Listone).
@@ -12288,7 +12095,6 @@ function SvincolatiPage({ profile, isAdmin }) {
 
   const scheduleSvincolatiRefresh = useDebouncedAsyncTrigger(loadAll, 300);
   useEffect(() => {
-    loadAll();
     const sub1 = subscribeChiamate(scheduleSvincolatiRefresh);
     const sub2 = subscribeAsteSvincolati(scheduleSvincolatiRefresh);
     return () => { supabase.removeChannel(sub1); supabase.removeChannel(sub2); };
@@ -12363,6 +12169,8 @@ function SvincolatiPage({ profile, isAdmin }) {
   // entro"), dalla più vicina alla più lontana.
   const asteAttive   = aste.filter(a => a.stato === 'raccolta_offerte')
     .sort((a, b) => new Date(a.scadenza || a.created_at || 0) - new Date(b.scadenza || b.created_at || 0));
+
+  if (loading) return <PageLoading name="Svincolati" code="SVINCOLATI" sources={[svincolatiRead]} />;
 
   const dsMasterclass = investimenti.find(i => i.nome === 'DS Masterclass');
 
@@ -17700,47 +17508,54 @@ function NewsPage({ profile, isAdmin, teams }) {
 }
 
 /* ─── LOGIN PAGE ─────────────────────────────────────────────────────────────── */
-function LoginPage({ onLogin }) {
+function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  async function handleLogin() {
-    if (!email || !password) return;
+  async function handleLogin(event) {
+    event.preventDefault();
+    if (loading || !email || !password) return;
     setLoading(true);
     setError(null);
     try {
-      await signIn(email, password);
-      onLogin();
-    } catch {
-      setError("Email o password errati");
+      await withStartupDeadline(signIn(email, password));
+    } catch (problem) {
+      if (problem.code === "invalid_credentials") {
+        setError("Email o password errate.");
+      } else if (problem.code === "email_not_confirmed") {
+        setError("Conferma l’indirizzo email prima di accedere.");
+      } else if (problem.status === 429) {
+        setError("Troppi tentativi di accesso. Riprova tra poco.");
+      } else {
+        console.warn("FCM-ACCESSO", problem);
+        setError("Accesso al momento non disponibile. Riprova tra poco. Se il problema continua, scrivi agli admin nel gruppo WhatsApp della lega. Codice FCM-ACCESSO.");
+      }
     } finally {
       setLoading(false);
     }
   }
 
-  const inp = { width: "100%", padding: "12px 14px", borderRadius: 10, border: "1px solid #ffffff18", background: "#ffffff08", color: "#f0f0f0", fontSize: 14, outline: "none" };
-
   return (
-    <div style={{ minHeight: "100vh", background: "#0d0f14", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Inter',system-ui,sans-serif" }}>
-      <style>{`@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800;900&display=swap');*{box-sizing:border-box;margin:0;padding:0}`}</style>
-      <div style={{ width: 360, padding: 36, background: "#13151c", border: "1px solid #ffffff10", borderRadius: 20 }}>
-        <div style={{ textAlign: "center", marginBottom: 32 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: "linear-gradient(135deg,#6366f1,#a855f7)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, margin: "0 auto 14px" }}>⚽</div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#f0f0f0", fontFamily: "'Bebas Neue',sans-serif", letterSpacing: "2px" }}>FANTA MANAGERIALE</div>
-          <div style={{ fontSize: 12, color: "#555", marginTop: 4 }}>Stagione 2026/27</div>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <input style={inp} type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} onKeyDown={e => e.key === "Enter" && handleLogin()} />
-          <input style={inp} type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => e.key === "Enter" && handleLogin()} />
-          {error && <div style={{ fontSize: 12, color: "#ef4444", textAlign: "center" }}>{error}</div>}
-          <button onClick={handleLogin} disabled={loading} style={{ padding: "13px", borderRadius: 10, border: "none", background: loading ? "#333" : "linear-gradient(135deg,#6366f1,#a855f7)", color: "#fff", fontSize: 14, fontWeight: 700, cursor: loading ? "default" : "pointer", marginTop: 4 }}>
-            {loading ? "Accesso..." : "Accedi →"}
-          </button>
-        </div>
+    <main className="fcm-screen fcm-screen--login">
+      <div className="fcm-card">
+        <LeagueBrand />
+        <h1>Accedi alla lega</h1>
+        <form className="fcm-login" onSubmit={handleLogin} aria-busy={loading}>
+          <label>
+            Email
+            <input className="fcm-field" type="email" name="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} />
+          </label>
+          <label>
+            Password
+            <input className="fcm-field" type="password" name="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
+          </label>
+          {error && <p className="fcm-login-error" role="alert">{error}</p>}
+          <button type="submit" className="fcm-action" disabled={loading}>{loading ? "Accesso in corso…" : "Accedi"}</button>
+        </form>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -17753,125 +17568,83 @@ function AppInner() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authProblem, setAuthProblem] = useState(false);
+  const [profileRevision, setProfileRevision] = useState(0);
+  const [profileCheck, setProfileCheck] = useState(null);
+  const [teamsCheck, setTeamsCheck] = useState(null);
+  const online = useOnlineStatus();
   const [squadreDB, setSquadreDB] = useState([]);
   const [fpfMap, setFpfMap] = useState({});
-  const [clubIdentities, setClubIdentities] = useState({});
-  const [offerteInAttesa, setOfferteInAttesa] = useState([]);
-  const [, setMercatoOverride_state] = useState(null); // null=auto, 'aperto', 'chiuso' — forza re-render, letto da _mercatoOverride
+  const [appliedMarketSettings, setAppliedMarketSettings] = useState(null);
   const [stagioneLabel, setStagioneLabelState] = useState('2026/27');
   const [editingStagione, setEditingStagione] = useState(false);
   const [editingStagioneVal, setEditingStagioneVal] = useState('');
 
-  async function loadProfile(userId) {
-    try { setProfile(await getProfile(userId)); }
-    catch (e) { console.warn('Caricamento profilo fallito:', e.message); }
-    setAuthLoading(false);
-  }
-
   // ── Auth ──────────────────────────────────────────────────────────────────
   useEffect(() => {
     let mounted = true;
-    let bootstrapTimedOut = false;
-    let profileUserId = null;
+    let initialResolved = false;
+    let userId = null;
 
-    // Pulisce SOLO la sessione Supabase salvata da questa app. Non usa signOut()
-    // perché durante un outage Auth una chiamata di rete può a sua volta restare
-    // appesa. Soprattutto: niente window.location.reload(), così una sessione
-    // corrotta non può creare un loop refresh -> timeout -> reload -> refresh.
-    function clearLocalSupabaseAuth() {
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const key = localStorage.key(i);
-          if (key?.startsWith('sb-') && key.includes('-auth-token')) {
-            localStorage.removeItem(key);
-          }
-        }
-      } catch (e) {
-        console.warn('Pulizia sessione Supabase locale fallita:', e);
+    function applySession(nextSession) {
+      initialResolved = true;
+      const nextUserId = nextSession?.user?.id ?? null;
+      if (userId !== nextUserId) {
+        userId = nextUserId;
+        setProfile(null);
+        setProfileCheck(null);
+        setTeamsCheck(null);
+        setSquadreDB([]);
       }
-    }
-
-    function applySession(event, nextSession) {
-      if (!mounted) return;
-
-      // Dopo un timeout ignoriamo eventuali risposte tardive del vecchio refresh.
-      // Un nuovo login esplicito invece riattiva normalmente la sessione.
-      if (bootstrapTimedOut && event !== 'SIGNED_IN') return;
-      if (event === 'SIGNED_IN') bootstrapTimedOut = false;
-
+      setAuthProblem(false);
       setSession(nextSession);
-      const nextUserId = nextSession?.user?.id || null;
-
-      if (!nextUserId) {
-        profileUserId = null;
-        setProfile(null);
-        setAuthLoading(false);
-        return;
-      }
-
-      // TOKEN_REFRESHED crea una nuova session object ma non cambia utente:
-      // non ricarichiamo il profilo dal DB ad ogni refresh del JWT.
-      if (profileUserId !== nextUserId || event === 'USER_UPDATED') {
-        profileUserId = nextUserId;
-        loadProfile(nextUserId);
-      } else {
-        setAuthLoading(false);
-      }
+      setAuthLoading(false);
     }
 
-    const timeout = setTimeout(() => {
-      if (!mounted) return;
-      bootstrapTimedOut = true;
-      console.warn('⚠️ Timeout nel recupero sessione: sessione locale scartata, senza reload.');
-      clearLocalSupabaseAuth();
-      setSession(null);
-      setProfile(null);
-      setAuthLoading(false);
-    }, 8000);
-
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (!mounted || bootstrapTimedOut) return;
-      clearTimeout(timeout);
-      if (error) {
-        console.warn('Recupero sessione fallito:', error.message);
-        clearLocalSupabaseAuth();
-        setSession(null);
-        setProfile(null);
-        setAuthLoading(false);
-        return;
+    withStartupDeadline(supabase.auth.getSession()).then(({ data, error }) => {
+      if (!mounted || initialResolved) return;
+      if (error && error.name !== "AuthSessionMissingError" &&
+          !["refresh_token_not_found", "refresh_token_already_used", "session_not_found"].includes(error.code)) {
+        throw error;
       }
-      applySession('INITIAL_SESSION', session);
-    }).catch((e) => {
-      if (!mounted || bootstrapTimedOut) return;
-      clearTimeout(timeout);
-      console.warn('Bootstrap Auth fallito:', e?.message || e);
-      clearLocalSupabaseAuth();
-      setSession(null);
-      setProfile(null);
+      applySession(data.session);
+    }).catch(error => {
+      if (!mounted || initialResolved) return;
+      initialResolved = true;
+      console.warn("FCM-SESSIONE", error);
+      setAuthProblem(true);
       setAuthLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (!mounted) return;
-      clearTimeout(timeout);
-      applySession(event, nextSession);
+      if (!mounted || event === "INITIAL_SESSION") return;
+      applySession(nextSession);
+      if (event === "USER_UPDATED") setProfileRevision(revision => revision + 1);
     });
 
     return () => {
       mounted = false;
-      clearTimeout(timeout);
       subscription.unsubscribe();
     };
   }, []);
 
-  // session è un NUOVO oggetto ad ogni onAuthStateChange, compreso il refresh
-  // automatico del token (silenzioso, periodico, stesso utente): usarlo intero
-  // come dipendenza fa smontare e rimontare ad ogni refresh le subscription
-  // realtime qui sotto, con relative query di setup (insert in
-  // realtime.subscription, scan di pg_publication_tables, controllo dello slot
-  // di replica) — inutili dato che l'utente non è cambiato. sessionUserId
-  // cambia solo su login/logout/cambio utente reale.
+  // I refresh del token non cambiano l’utente e non riaprono le sottoscrizioni.
   const sessionUserId = session?.user?.id;
+
+  useEffect(() => {
+    if (!sessionUserId) return;
+    let active = true;
+    withStartupDeadline(getProfile(sessionUserId)).then(nextProfile => {
+      if (!active) return;
+      setProfile(nextProfile);
+      setProfileCheck({ userId: sessionUserId, failed: false });
+    }).catch(error => {
+      if (!active) return;
+      console.warn("FCM-PROFILO", error);
+      setProfileCheck({ userId: sessionUserId, failed: true });
+    });
+    return () => { active = false; };
+  }, [sessionUserId, profileRevision]);
 
   // ── Controlli automatici sicuri ────────────────────────────────────────────
   // Non applichiamo più stipendi/stadio dal browser: su login multipli o più schede aperte
@@ -17908,69 +17681,100 @@ function AppInner() {
 
   // ── Squadre realtime ──────────────────────────────────────────────────────
   useEffect(() => {
-    if (!session) return;
-    let timer = null;
-    const load = () => getSquadre().then(data => { if (data) setSquadreDB(data); });
-    const schedule = () => {
-      if (timer) clearTimeout(timer);
+    if (!sessionUserId) return;
+    let active = true;
+    let timer;
+    let latestRequest = 0;
+    let loaded = false;
+
+    async function load() {
+      const requestId = ++latestRequest;
+      try {
+        const data = await withStartupDeadline(getSquadre());
+        if (!active || requestId !== latestRequest) return;
+        setSquadreDB(data);
+        loaded = true;
+        setTeamsCheck({ userId: sessionUserId, loaded, failed: false });
+      } catch (error) {
+        if (!active || requestId !== latestRequest) return;
+        console.warn("FCM-SQUADRE", error);
+        setTeamsCheck({ userId: sessionUserId, loaded, failed: true });
+      }
+    }
+
+    function schedule() {
+      clearTimeout(timer);
       timer = setTimeout(load, 250);
-    };
+    }
+
     load();
     const sub = subscribeSquadre(schedule);
-    return () => { if (timer) clearTimeout(timer); supabase.removeChannel(sub); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      supabase.removeChannel(sub);
+    };
   }, [sessionUserId]);
 
-  // ── Mercato override ──────────────────────────────────────────────────────
+  // Le regole di mercato devono essere disponibili prima di permettere operazioni.
+  const loadMarketSettings = useCallback(read => Promise.all([
+    read(() => getMercatoOverride(STRICT_READ)),
+    read(() => getModalitaSvincolati(STRICT_READ)),
+  ]), []);
+  const settings = usePageData(2, loadMarketSettings, Boolean(sessionUserId), sessionUserId);
+  useLayoutEffect(() => {
+    if (!settings.data) return;
+    [_mercatoOverride, _modalitaSvincolati] = settings.data;
+    setAppliedMarketSettings(settings.data);
+  }, [settings.data]);
+  const marketSettingsRead = {
+    ...settings,
+    data: settings.data === appliedMarketSettings ? settings.data : null,
+  };
+
   useEffect(() => {
-    if (!session) return;
-    getMercatoOverride().then(v => { _mercatoOverride = v; setMercatoOverride_state(v); }).catch(() => { _mercatoOverride = null; });
+    if (!sessionUserId) return;
     getRivalitaLock().then(v => { _rivalitaBloccata = v; }).catch(() => { _rivalitaBloccata = false; });
     getStagioneLabel().then(v => { setStagioneLabelState(v); }).catch(() => {});
-    getModalitaSvincolati().then(v => { _modalitaSvincolati = v; }).catch(() => { _modalitaSvincolati = 'normale'; });
     getModalitaTassazione().then(v => { _modalitaTassazione = v; }).catch(() => { _modalitaTassazione = 'auto'; });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionUserId]);
 
-  // ── Offerte in attesa: solo realtime, nessun polling ─────────────────────
-  const offerteRef = useRef([]);
+  const profileTeam = profile?.squadra;
+  const readOffers = useCallback(read => read(() =>
+    profileTeam ? getOfferteInAttesa(profileTeam, STRICT_READ) : EMPTY_ROWS), [profileTeam]);
+  const offerteRead = usePageData(1, readOffers, Boolean(sessionUserId && profileCheck), sessionUserId);
+  const { refresh: refreshOffers } = offerteRead;
+  const offerteInAttesa = offerteRead.data || EMPTY_ROWS;
   useEffect(() => {
-    if (!session || !profile?.squadra) return;
-    const load = async () => {
-      const nuove = await getOfferteInAttesa(profile.squadra).catch(() => []);
-      const firma = lista => JSON.stringify(lista.map(o => [o.id, o.updated_at, o.opzione_53_scade_at]).sort());
-      if (firma(nuove) !== firma(offerteRef.current)) {
-        offerteRef.current = nuove;
-        setOfferteInAttesa(nuove);
-      }
-    };
-    load();
-    // Realtime safe mode: mantiene il caricamento iniziale ma non apre websocket/subscription.
+    if (!sessionUserId || !profileTeam) return;
     if (REALTIME_SAFE_MODE) {
-      const timer = setInterval(() => { if (!document.hidden) load(); }, 120000);
+      const load = () => { if (!document.hidden) refreshOffers(); };
+      const timer = setInterval(load, 120000);
       document.addEventListener('visibilitychange', load);
       return () => { clearInterval(timer); document.removeEventListener('visibilitychange', load); };
     }
     const sub = supabase.channel('trattative-notif')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trattative' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trattative' }, refreshOffers)
       .subscribe();
     return () => supabase.removeChannel(sub);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionUserId, profile?.squadra]);
+  }, [sessionUserId, profileTeam, refreshOffers]);
 
   // ── FPF: aggiorna solo su eventi reali (movimenti DB) ────────────────────
   const fpfRef = useRef({});
+  const readFPF = useCallback(read => read(() => getFpfTutteSquadre(STRICT_READ)), []);
+  const fpfSnapshot = usePageData(1, readFPF, Boolean(sessionUserId), sessionUserId);
+  const { refresh: refreshFPF } = fpfSnapshot;
+  useLayoutEffect(() => {
+    if (!fpfSnapshot.data) return;
+    fpfRef.current = fpfSnapshot.data;
+    setFpfMap(fpfSnapshot.data);
+  }, [fpfSnapshot.data]);
   useEffect(() => {
-    if (!session) return;
+    if (!sessionUserId) return;
+    let active = true;
     let timer = null;
     let forceFull = false;
     const pendingSquadre = new Set();
-
-    const loadAllFpf = async () => {
-      const map = await getFpfTutteSquadre().catch(() => ({}));
-      fpfRef.current = map;
-      setFpfMap(map);
-    };
 
     const flush = async () => {
       timer = null;
@@ -17978,12 +17782,13 @@ function AppInner() {
       pendingSquadre.clear();
       if (forceFull || squadre.length !== 1) {
         forceFull = false;
-        await loadAllFpf();
+        await refreshFPF();
         return;
       }
       const squadra = squadre[0];
-      const valore = await getFpfSquadra(squadra).catch(() => null);
-      if (valore === null) { await loadAllFpf(); return; }
+      const valore = await withStartupDeadline(getFpfSquadra(squadra)).catch(() => null);
+      if (!active) return;
+      if (valore === null) { await refreshFPF(); return; }
       const next = { ...fpfRef.current, [squadra]: valore };
       fpfRef.current = next;
       setFpfMap(next);
@@ -17996,15 +17801,12 @@ function AppInner() {
       if (timer) clearTimeout(timer);
       timer = setTimeout(flush, 350);
     };
-
-    loadAllFpf();
     const sub = subscribeMovimentiAll(schedule);
-    return () => { if (timer) clearTimeout(timer); supabase.removeChannel(sub); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionUserId]);
+    return () => { active = false; clearTimeout(timer); supabase.removeChannel(sub); };
+  }, [sessionUserId, refreshFPF]);
 
   // ── Deadline watcher: aggiorna stato mercato e invalida cache ─────────────
-  const statoMercato = useDeadlineWatcher(useCallback((def) => {
+  useDeadlineWatcher(useCallback((def) => {
     console.info(`⏰ Deadline scattata: ${def.label}`);
     if (def.id === 'iscrizione_campionato') {
       // Non più automatica: quest'anno l'iscrizione campionato la applica un
@@ -18020,22 +17822,17 @@ function AppInner() {
   }, []));
 
   // ── Club identities ───────────────────────────────────────────────────────
+  const readIdentities = useCallback(read => read(() => getAllClubIdentities(STRICT_READ)), []);
+  const identitiesRead = usePageData(1, readIdentities, Boolean(sessionUserId), sessionUserId);
+  const { refresh: refreshIdentities } = identitiesRead;
+  const clubIdentities = useMemo(() => Object.fromEntries(
+    (identitiesRead.data || EMPTY_ROWS).map(row => [row.squadra, row])), [identitiesRead.data]);
   useEffect(() => {
-    if (!session) return;
-    function loadCI() {
-      getAllClubIdentities().then(rows => {
-        const map = {};
-        for (const r of rows || []) map[r.squadra] = { stemma_url: r.stemma_url, stemma_thumb_url: r.stemma_thumb_url, maglia_casa_url: r.maglia_casa_url, maglia_trasferta_url: r.maglia_trasferta_url, maglia_terza_url: r.maglia_terza_url };
-        setClubIdentities(map);
-      });
-    }
-    loadCI();
-    // Realtime safe mode: identità club caricata normalmente, niente subscription live.
-    if (REALTIME_SAFE_MODE) return;
-    const sub = supabase.channel('ci-all').on('postgres_changes', { event: '*', schema: 'public', table: 'club_identity' }, loadCI).subscribe();
+    if (!sessionUserId || REALTIME_SAFE_MODE) return;
+    const sub = supabase.channel('ci-all')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'club_identity' }, refreshIdentities).subscribe();
     return () => supabase.removeChannel(sub);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionUserId]);
+  }, [sessionUserId, refreshIdentities]);
 
   // ── Screen resize ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -18070,8 +17867,23 @@ function AppInner() {
   ];
   const SIDEBAR_W = 200;
 
-  if (authLoading) return <div style={{ minHeight:"100vh",background:"#0d0f14",display:"flex",alignItems:"center",justifyContent:"center" }}><div style={{ color:"#555",fontSize:14 }}>Caricamento...</div></div>;
-  if (!session) return <LoginPage onLogin={() => {}} />;
+  if (authProblem) return <ServiceScreen code="SESSIONE" offline={!online} />;
+  if (authLoading) return <ServiceScreen offline={!online} />;
+  if (!session) return online ? <LoginPage /> : <ServiceScreen offline />;
+
+  const profileStatus = profileCheck?.userId === sessionUserId ? profileCheck : null;
+  const teamsStatus = teamsCheck?.userId === sessionUserId ? teamsCheck : null;
+  if (profileStatus?.failed) return <ServiceScreen code="PROFILO" offline={!online} />;
+  if (teamsStatus?.failed && !teamsStatus.loaded) return <ServiceScreen code="SQUADRE" offline={!online} />;
+  if (!profileStatus || !teamsStatus?.loaded) return <ServiceScreen offline={!online} />;
+
+  const connectionBanner = (!online || teamsStatus.failed) && (
+    <div className="fcm-connection" role="status">
+      {!online ? "Connessione assente. I dati potrebbero non essere aggiornati." : "Aggiornamento delle squadre non riuscito."}
+      {" "}<a href="">Ricarica la pagina</a>
+      {online && " oppure avvisa gli admin nel gruppo WhatsApp della lega."}
+    </div>
+  );
 
 
   // ── PageContent come useMemo — NON si rimonta ad ogni re-render di AppInner
@@ -18082,9 +17894,9 @@ function AppInner() {
       <Route path="/home" element={<HomePage profile={profile} mySquadra={mySquadra} teams={mergedTeams} offerteInAttesa={offerteInAttesa} navigate={navigate}/>}/>
       <Route path="/altro" element={<AltroHubPage navigate={navigate} isAdmin={isAdmin} profile={profile}/>}/>
       <Route path="/news" element={<NewsPage profile={profile} isAdmin={isAdmin} teams={mergedTeams}/>}/>
-      <Route path="/squadre" element={<SquadrePage onSelectTeam={t=>navigate(`/presidente/${t.id}`)} teams={mergedTeams} profile={profile} isAdmin={isAdmin}/>}/>
-      <Route path="/lega" element={<LegaPage teams={mergedTeams} isAdmin={isAdmin}/>}/>
-      <Route path="/mercato" element={<MercatoPage profile={profile} isAdmin={isAdmin} teams={mergedTeams} offerteInAttesa={offerteInAttesa} statoMercato={statoMercato}/>}/>
+      <Route path="/squadre" element={<SquadrePage onSelectTeam={t=>navigate(`/presidente/${t.id}`)} teams={mergedTeams} profile={profile} fpfRead={fpfSnapshot} identitiesRead={identitiesRead}/>}/>
+      <Route path="/lega" element={<LegaPage teams={mergedTeams} isAdmin={isAdmin} fpfRead={fpfSnapshot} identitiesRead={identitiesRead}/>}/>
+      <Route path="/mercato" element={<MercatoPage profile={profile} isAdmin={isAdmin} teams={mergedTeams} marketSettingsRead={marketSettingsRead} offerteRead={offerteRead}/>}/>
       {isAdmin && <Route path="/admin-control" element={<AdminControlRoomPage teams={mergedTeams}/>}/>}
       <Route path="/storico" element={<StoricoPage isAdmin={isAdmin} allClubIdentities={Object.entries(clubIdentities).map(([squadra, ci]) => ({ squadra, logo_url: ci.stemma_thumb_url || ci.stemma_url }))}/>}/>
       <Route path="/profilo" element={<ProfileSettingsPage session={session} profile={profile} onProfileUpdated={()=>getProfile(session.user.id).then(p=>setProfile(p))}/>}/>
@@ -18113,9 +17925,8 @@ table{border-collapse:collapse;min-width:max-content}
           <div style={{ width:SIDEBAR_W,flexShrink:0,background:"#0a0c11",borderRight:"1px solid #ffffff0e",display:"flex",flexDirection:"column",position:"fixed",top:0,left:0,height:"100vh",zIndex:100 }}>
             <div style={{ padding:"20px 18px 16px",borderBottom:"1px solid #ffffff0a" }}>
               <div style={{ display:"flex",alignItems:"center",gap:10 }}>
-                <img loading="lazy" decoding="async" src="/icon-192.png" alt="logo" style={{ width:34,height:34,borderRadius:10,objectFit:"cover",flexShrink:0 }} />
+                <Link className="fcm-lockup" to="/home" aria-label="FCM, Home"><LeagueLockup /></Link>
                 <div style={{ minWidth:0 }}>
-                  <div style={{ fontSize:15,fontWeight:900,color:"#f0f0f0",fontFamily:"'Bebas Neue',sans-serif",letterSpacing:"1.5px",lineHeight:1 }}>FantaManager</div>
                   {editingStagione && isAdmin ? (
                     <form onSubmit={async e => { e.preventDefault(); await setStagioneLabel(editingStagioneVal); setStagioneLabelState(editingStagioneVal); setEditingStagione(false); }} style={{ display:"flex",alignItems:"center",gap:4,marginTop:3 }}>
                       <input
@@ -18192,12 +18003,17 @@ table{border-collapse:collapse;min-width:max-content}
                 <IconRefresh size={15} />
               </button>
             </div>
+            {connectionBanner}
             {pageContent}
           </div>
         </div>
       ) : (
         <div style={{ paddingBottom:"calc(68px + env(safe-area-inset-bottom,0px))" }}>
-          <div style={{ padding:"calc(16px + env(safe-area-inset-top,0px)) 14px 16px",position:"relative" }}>
+          <header className="fcm-mobile-brand">
+            <Link className="fcm-lockup" to="/home" aria-label="FCM, Home"><LeagueLockup /></Link>
+          </header>
+          {connectionBanner}
+          <div style={{ padding:"16px 14px",position:"relative" }}>
             {pageContent}
           </div>
           <div style={{ position:"fixed",bottom:0,left:0,right:0,background:"#13151cee",backdropFilter:"blur(16px)",borderTop:"1px solid #ffffff10",display:"flex",flexDirection:"column",zIndex:200,paddingBottom:"env(safe-area-inset-bottom,0px)" }}><div style={{ display:"flex",height:68 }}>
@@ -18366,7 +18182,7 @@ function PresidentePageWrapper({ mergedTeams, isAdmin, mySquadra }) {
   const navigate = useNavigate();
   const team = mergedTeams.find(t => String(t.id) === String(teamId));
   if (!team) return <div style={{ padding:40,textAlign:"center",color:"#555",fontSize:14 }}>Squadra non trovata. <button onClick={()=>navigate("/squadre")} style={{ color:"#818cf8",background:"none",border:"none",cursor:"pointer",fontSize:14,fontWeight:700 }}>← Torna alle squadre</button></div>;
-  return <PresidentePage team={team} onBack={()=>navigate("/squadre")} isAdmin={isAdmin} mySquadra={mySquadra}/>;
+  return <PresidentePage key={team.id} team={team} onBack={()=>navigate("/squadre")} isAdmin={isAdmin} mySquadra={mySquadra}/>;
 }
 
 export default function App() {

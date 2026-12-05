@@ -1,31 +1,60 @@
-const CACHE = 'fantam-v1';
-const PRECACHE = ['/manifest.json', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'fcm-shell-v1';
+const OFFLINE_PAGE = '/offline.html';
+const PRECACHE = [
+  OFFLINE_PAGE, '/fcm-status.css', '/fcm-mark.png', '/fcm-wordmark.png',
+  '/manifest.json', '/icon-192.png', '/icon-512.png',
+];
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)));
-  self.skipWaiting();
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(PRECACHE.map(path => new Request(path, { cache: 'reload' })));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys =>
-    Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-  ));
-  self.clients.claim();
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key === 'fantam-v1' || (key.startsWith('fcm-shell-') && key !== CACHE))
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-// Network-first: sempre dati freschi, fallback alla cache se offline
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  // Non intercettare richieste Supabase/API o schemi non cacheable
-  if (e.request.url.includes('supabase.co')) return;
-  if (!e.request.url.startsWith('http')) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        const clone = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, clone));
-        return res;
-      })
-      .catch(() => caches.match(e.request))
-  );
+async function navigate(request) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(request, { signal: controller.signal });
+    if (response.status < 500) return response;
+  } catch {
+    // Serve the last installed service page on network failure.
+  } finally {
+    clearTimeout(timeout);
+  }
+  const offline = await caches.open(CACHE).then(cache => cache.match(OFFLINE_PAGE));
+  if (offline) {
+    return new Response(offline.body, {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  }
+  return new Response('FCM non è raggiungibile. Riprova e, se continua, scrivi agli admin nel gruppo WhatsApp della lega.', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(navigate(request));
+  } else if (PRECACHE.includes(url.pathname) && !url.search) {
+    event.respondWith(caches.open(CACHE).then(async cache => (await cache.match(request)) || fetch(request)));
+  }
 });

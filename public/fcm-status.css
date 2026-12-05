@@ -1,0 +1,149 @@
+.fcm-screen {
+  --fcm-gold: #e4b66d;
+  --fcm-muted: #cbbdb1;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 12%, #30231c 0%, #171314 47%, #100e11 82%);
+  color: #f7efe5;
+  font: 400 16px/1.5 system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+.fcm-screen *, .fcm-screen *::before, .fcm-screen *::after { box-sizing: inherit; }
+.fcm-screen [hidden], .fcm-screen[hidden] { display: none; }
+
+.fcm-card {
+  width: min(100%, 28rem);
+  margin: 0;
+  padding: clamp(24px, 6vw, 44px);
+  text-align: center;
+  background: #191618;
+  border: 1px solid #554235;
+  border-radius: 24px;
+  box-shadow: 0 25px 65px #0005;
+}
+
+.fcm-brand { display: grid; justify-items: center; gap: 7px; }
+.fcm-brand__mark { display: block; width: 88px; height: 88px; }
+.fcm-brand__name { display: block; width: 75px; height: auto; margin: 4px 0 2px; }
+.fcm-brand__label { color: var(--fcm-muted); font-size: .79rem; letter-spacing: .045em; }
+
+.fcm-card h1 {
+  margin: 26px 0 8px;
+  font-size: clamp(1.45rem, 5vw, 1.85rem);
+  line-height: 1.16;
+  letter-spacing: -.025em;
+}
+
+.fcm-card p { margin: 0; color: var(--fcm-muted); }
+.fcm-card .fcm-guidance { margin-top: 20px; font-size: .88rem; }
+.fcm-card .fcm-code { display: block; margin-top: 8px; color: var(--fcm-muted); font: .75rem/1.4 ui-monospace, monospace; overflow-wrap: anywhere; }
+
+.fcm-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: #e4b66d;
+  color: #19120d;
+  font: 750 .92rem/1.3 system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fcm-action:hover { background: #f1cb8e; color: #19120d; }
+.fcm-action:disabled { opacity: .65; cursor: wait; }
+.fcm-action:focus-visible, .fcm-field:focus-visible, .fcm-connection a:focus-visible {
+  outline: 2px solid #f4cf97 !important;
+  outline-offset: 3px !important;
+}
+
+.fcm-card > .fcm-action, .fcm-card [role="alert"] > .fcm-action { margin-top: 22px; }
+
+.fcm-progress {
+  display: block;
+  width: 112px;
+  height: 3px;
+  margin: 23px auto 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #433529;
+}
+.fcm-progress::after {
+  content: "";
+  display: block;
+  width: 45%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fcm-gold);
+  animation: fcm-progress 1.25s ease-in-out infinite alternate;
+}
+@keyframes fcm-progress { to { transform: translateX(134%); } }
+@media (prefers-reduced-motion: reduce) { .fcm-progress::after { width: 100%; animation: none; } }
+
+.fcm-login { display: grid; gap: 13px; margin-top: 20px; text-align: left; }
+.fcm-login label { display: grid; gap: 6px; font-size: .875rem; font-weight: 650; }
+.fcm-field {
+  min-width: 0;
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid #635247;
+  background: #211b1b;
+  color: #f7efe5;
+  font: 400 16px/1.4 system-ui, sans-serif;
+}
+.fcm-login .fcm-login-error { color: #ffb8a7; font-size: .875rem; }
+
+.fcm-connection {
+  padding: 9px 16px;
+  border-bottom: 1px solid #664a32;
+  background: #281e18;
+  color: #ffdfb4;
+  font: 600 .85rem/1.45 system-ui, sans-serif;
+  text-align: center;
+}
+.main-content-pad > .fcm-connection {
+  margin: 0 72px 12px 0;
+  border: 1px solid #664a32;
+  border-radius: 8px;
+}
+.fcm-connection a { color: #ffdfb4; text-decoration: underline; }
+
+.fcm-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  color: #efe3d0;
+  text-decoration: none;
+}
+.fcm-lockup__mark { display: block; width: 32px; height: 32px; }
+.fcm-lockup__name { display: block; width: 36px; height: auto; }
+.fcm-mobile-brand {
+  display: flex;
+  padding: env(safe-area-inset-top, 0px) 14px 0;
+  border-bottom: 1px solid #ffffff0e;
+  background: #0a0c11;
+}
+
+@media (min-width: 860px) {
+  .fcm-screen--login {
+    justify-items: start;
+    padding-left: clamp(32px, 9vw, 170px);
+    background-color: #100e11;
+    background-image:
+      linear-gradient(90deg, #100e1155, #100e1100 65%),
+      url('/fcm-cover.webp'),
+      radial-gradient(ellipse at 50% 12%, #30231c 0%, #171314 47%, #100e11 82%);
+    background-size: cover;
+    background-position: center;
+  }
+}

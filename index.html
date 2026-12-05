@@ -3,28 +3,91 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Fanta Manageriale</title>
-
-    <!-- PWA -->
+    <meta name="description" content="FCM, la lega di FantaCalcio Manageriale." />
+    <title>FCM · FantaCalcio Manageriale</title>
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#0d0f14" />
-
-    <!-- iOS Safari -->
+    <link rel="stylesheet" href="/fcm-status.css" />
+    <meta name="theme-color" content="#110f10" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="FantaManager" />
+    <meta name="apple-mobile-web-app-title" content="FCM" />
     <link rel="apple-touch-icon" href="/icon-512.png" />
-
-    <!-- Favicon -->
     <link rel="icon" type="image/png" href="/icon-192.png" />
+    <style>body{margin:0;background:#110f10;color:#f7efe5;font-family:system-ui,sans-serif}</style>
+    <script>
+      (() => {
+        let failedBeforeMarkup = false;
+
+        function showError() {
+          const bootstrap = document.getElementById('fcm-bootstrap');
+          if (!bootstrap) {
+            failedBeforeMarkup = true;
+            return;
+          }
+          if (bootstrap.hidden) return;
+          document.getElementById('fcm-start-loading').hidden = true;
+          document.getElementById('fcm-start-error').hidden = false;
+        }
+
+        function onStartupError(event) {
+          const target = event.target;
+          if (target === window || target?.matches?.('script[type="module"], link[rel="modulepreload"]')) {
+            showError();
+          }
+        }
+
+        const timeout = setTimeout(showError, 20000);
+        document.addEventListener('DOMContentLoaded', () => {
+          if (failedBeforeMarkup) showError();
+        }, { once: true });
+        window.addEventListener('error', onStartupError, true);
+        window.addEventListener('vite:preloadError', showError);
+        document.addEventListener('fcm:ready', () => {
+          clearTimeout(timeout);
+          window.removeEventListener('error', onStartupError, true);
+          window.removeEventListener('vite:preloadError', showError);
+          document.getElementById('fcm-bootstrap').hidden = true;
+          document.getElementById('root').hidden = false;
+        }, { once: true });
+
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js').catch(error => {
+              console.warn('Registrazione modalità offline fallita:', error);
+            });
+          });
+        }
+      })();
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <main id="fcm-bootstrap" class="fcm-screen">
+      <div class="fcm-card">
+        <div class="fcm-brand">
+          <img class="fcm-brand__mark" src="/fcm-mark.png" width="88" height="88" alt="" />
+          <img class="fcm-brand__name" src="/fcm-wordmark.png" width="75" height="23" alt="FCM" />
+          <span class="fcm-brand__label">FantaCalcio Manageriale</span>
+        </div>
+        <div id="fcm-start-loading" role="status">
+          <h1>Stiamo aprendo FCM</h1>
+          <p>Un momento, il sito si sta caricando.</p>
+          <span class="fcm-progress" aria-hidden="true"></span>
+        </div>
+        <div id="fcm-start-error" role="alert" hidden>
+          <h1>FCM non si è avviato</h1>
+          <p>Ricarica la pagina per riprovare.</p>
+          <a class="fcm-action" href="">Riprova</a>
+          <p class="fcm-guidance">Se il problema continua, scrivi agli admin nel gruppo WhatsApp della lega.</p>
+          <small class="fcm-code">Codice FCM-AVVIO</small>
+        </div>
+        <noscript>
+          <style>#fcm-start-loading{display:none}</style>
+          <h1>JavaScript è disattivato</h1>
+          <p>Per aprire FCM, abilita JavaScript e ricarica la pagina.</p>
+        </noscript>
+      </div>
+    </main>
+    <div id="root" hidden></div>
     <script type="module" src="/src/main.jsx"></script>
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js'));
-      }
-    </script>
   </body>
 </html>

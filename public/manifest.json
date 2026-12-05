@@ -1,12 +1,12 @@
 {
-  "name": "FantaManager",
-  "short_name": "FantaManager",
+  "name": "FCM · FantaCalcio Manageriale",
+  "short_name": "FCM",
   "description": "Gestione lega fantacalcio manageriale",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0f14",
-  "theme_color": "#0d0f14",
+  "background_color": "#110f10",
+  "theme_color": "#110f10",
   "icons": [
     {
       "src": "/icon-192.png",
