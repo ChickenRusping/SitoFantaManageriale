@@ -1,8 +1,9 @@
-const CACHE = 'fcm-shell-v1';
+const CACHE = 'fcm-shell-v2';
 const OFFLINE_PAGE = '/offline.html';
 const PRECACHE = [
   OFFLINE_PAGE, '/fcm-status.css', '/fcm-mark.png', '/fcm-wordmark.png',
-  '/manifest.json', '/icon-192.png', '/icon-512.png',
+  '/manifest.json', '/fcm-icon-192-v2.png', '/fcm-icon-512-v2.png',
+  '/fcm-maskable-512-v2.png', '/fcm-apple-touch-180-v2.png', '/fcm-favicon-48-v2.png',
 ];
 
 self.addEventListener('install', event => {
