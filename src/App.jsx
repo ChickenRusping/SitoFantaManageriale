@@ -279,7 +279,7 @@ import { SURFACE, BRAND, SEMANTIC, FIELD } from "./design-system.js";
 import { IconHome, IconShield, IconTrophy, IconMarket, IconMore, IconAdmin, IconChevronRight, IconArchive, IconRefresh, IconPlus, IconEdit, IconTrash, IconClose, IconSearch, IconBack } from "./components/ui/Icons.jsx";
 import { ProgressBar } from "./components/ui/ProgressBar.jsx";
 import { HeroSurface } from "./components/ui/Surface.jsx";
-import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getObiettivi, subscribeObiettivi, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, calcolaStatoNotificaOfferta, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
+import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getObiettivi, subscribeObiettivi, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
   getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, applicaQuoteAutomatiche, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaTop5Aggiornamenti, calcolaAnteprimaAggiornamentoQuote, applicaAggiornamentoQuote, applicaTop5Rialzo, applicaTop5Ribasso, isFinestraRibasso, getAggiornamenti, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
   // Nuove funzioni mercato
   getListone, importListoneDaExcel, aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento, getStoricoQuotazioni, getConflittiListone,
@@ -287,7 +287,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   getAnteprimaPianoIscrizione, salvaPianoIscrizione, applicaPianoIscrizione, getPianiIscrizione, getRicompreDisponibili, esercitaRicompra, getProssimaAperturaMercato,
   getNotizie, insertNotizia, updateNotizia, deleteNotizia, togglePinnata, toggleReaction, uploadNotiziaImmagine, subscribeNotizie,
   getCommenti, insertCommento, updateCommento, deleteCommento, subscribeCommenti,
-  calcolaStatoTrattativaMercato, applicaPenalitaRitardoAuto,
+  calcolaStatoTrattativaMercato, getDestinatarioTrattativa, rispondiTrattativaMercato,
   // Contratti
   aggiornaContrattiAnnuali, confermRinnovoBiennale,
   // Admin Control Room
@@ -2936,7 +2936,7 @@ function DeadlinePage() {
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 600000);
+    const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
 
@@ -5272,6 +5272,9 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
   // settimane" non ha mai mostrato un dato reale finora.
   const settNeg = team.bilancioNegSettimane || 0;
   const bilancioNegDal = team.bilancioNegDal || null;
+  const bilancioNegInizio = team.bilancioNegInizio || (bilancioNegDal && `${bilancioNegDal}T00:00:00`);
+  const sogliaNegMs = 7 * 86400000;
+  const scadutoBilancioNeg = bilancioNegInizio && Date.now() >= Date.parse(bilancioNegInizio) + sogliaNegMs;
 
   // ── Logica Quote ──────────────────────────────────────────────────────────
 
@@ -5368,15 +5371,10 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
           )}
         </div>
 
-        {/* Countdown penalità, prima del grafico: le 2 (mercato aperto) o 1
-            (mercato chiuso) settimane di tolleranza partono esattamente dal
-            momento (giorno) in cui il bilancio è diventato negativo
-            (bilancio_neg_dal), non da quando si apre questa pagina. */}
-        {bilancio < 0 && fasciaNeg && bilancioNegDal && (() => {
-          const mercatoAperto = calcolaStatoMercato().aperto;
-          const sogliaSettimane = mercatoAperto ? 2 : 1;
-          const sogliaMs = sogliaSettimane * 7 * 86400000;
-          const inizioMs = new Date(`${bilancioNegDal}T00:00:00`).getTime();
+        {/* Il termine decorre dal passaggio del saldo in negativo. */}
+        {bilancio < 0 && fasciaNeg && bilancioNegInizio && (() => {
+          const sogliaMs = sogliaNegMs;
+          const inizioMs = Date.parse(bilancioNegInizio);
           const fineMs = inizioMs + sogliaMs;
           const oraMs = Date.now();
           const pct = Math.min(100, Math.max(0, ((oraMs - inizioMs) / sogliaMs) * 100));
@@ -5387,7 +5385,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
                 <span style={{ fontSize: 11, fontWeight: 700, color: penalitaAttiva ? "#ef4444" : "#f59e0b" }}>
                   {penalitaAttiva ? `⚠️ Penalità attiva: −${fasciaNeg.pts}pt` : `⏳ Penalità (−${fasciaNeg.pts}pt) tra ${formatCountdown(new Date(fineMs))}`}
                 </span>
-                <span style={{ fontSize: 9, color: "#666" }}>soglia {sogliaSettimane} settiman{sogliaSettimane === 1 ? "a" : "e"} (mercato {mercatoAperto ? "aperto" : "chiuso"})</span>
+                <span style={{ fontSize: 9, color: "#666" }}>soglia 7 giorni</span>
               </div>
               <div style={{ height: 5, borderRadius: 99, background: "#ffffff10", overflow: "hidden" }}>
                 <div style={{ height: "100%", width: `${pct}%`, borderRadius: 99, background: penalitaAttiva ? "#ef4444" : "#f59e0b" }} />
@@ -5398,15 +5396,9 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 
         <BilancioTrendChart team={team} />
 
-        {/* Stato bilancio negativo — SOLO informativo: i punti penalità non
-            vengono applicati automaticamente da questo sito, restano gestiti
-            a mano su Leghe FC. La soglia di tolleranza prima che la penalità
-            scatti dipende dallo stato del mercato (2 settimane se aperto,
-            1 se chiuso), fissa dall'inizio del periodo negativo. */}
+        {/* Le penalità in classifica sono gestite su Leghe FC. */}
         {bilancio < 0 && fasciaNeg && (() => {
-          const mercatoAperto = calcolaStatoMercato().aperto;
-          const sogliaSettimane = mercatoAperto ? 2 : 1;
-          const penalitaAttiva = settNeg >= sogliaSettimane;
+          const penalitaAttiva = scadutoBilancioNeg;
           return (
             <div style={{ background: "#ef444410", borderRadius: 10, padding: "10px 12px", marginBottom: 8 }}>
               <div style={{ fontSize: 10, fontWeight: 700, color: "#ef4444", letterSpacing: "0.08em", marginBottom: 8 }}>
@@ -5414,7 +5406,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: 11, color: "#f0f0f0" }}>
-                  Negativo da <b>{settNeg}</b> settiman{settNeg === 1 ? "a" : "e"} · soglia {sogliaSettimane} settiman{sogliaSettimane === 1 ? "a" : "e"} (mercato {mercatoAperto ? "aperto" : "chiuso"})
+                  Negativo da <b>{settNeg}</b> settiman{settNeg === 1 ? "a" : "e"} · soglia 7 giorni
                 </span>
                 <span style={{ fontSize: 13, fontWeight: 800, color: penalitaAttiva ? "#ef4444" : "#666" }}>
                   {penalitaAttiva ? `−${fasciaNeg.pts}pt/settimana` : "non ancora attiva"}
@@ -8357,7 +8349,7 @@ function calcolaFloorRaggiuntoAt(quotBase, avviataAt) {
 // ── Importa funzioni nuove (aggiunte in fondo a supabase.js) ─────────────────
 // getBonusTrattativa, insertBonusTrattativa, deleteBonusTrattativa,
 // checkECompletaBonus, getLabelBonus, calcolaStatoTrattativaMercato,
-// applicaPenalitaRitardoAuto, getListoneBySquadra, importListoneDaExcel,
+// getListoneBySquadra, importListoneDaExcel,
 // aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento
 // (importate globalmente via supabase.js)
 
@@ -8957,7 +8949,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
 
   // Tick ogni minuto
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 600000);
+    const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
 
@@ -9083,22 +9075,17 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
     return () => clearInterval(interval);
   }, [aste, loadAll]);
 
-  // ── Polling penalità automatiche (ogni 5 min) ─────────────────────────────
+  // Il cron decide le scadenze. Con Realtime disattivato, aggiorna Mercato
+  // solo mentre la pagina è visibile, per mostrare tempestivamente le opzioni.
   useEffect(() => {
-    if (typeof applicaPenalitaRitardoAuto !== 'function') return;
-    async function checkPenalita() {
-      const inAttesa = trattative.filter(t =>
-        (t.stato === 'in attesa' || t.stato === 'in_attesa') &&
-        t.a_squadra === mySquadra
-      );
-      for (const t of inAttesa) {
-        try { await applicaPenalitaRitardoAuto(t); } catch { /* ignora */ }
-      }
-    }
-    const interval = setInterval(checkPenalita, 5 * 60 * 1000);
-    checkPenalita();
-    return () => clearInterval(interval);
-  }, [trattative, mySquadra]);
+    const refresh = () => { if (!document.hidden) loadAll(); };
+    const timer = setInterval(refresh, 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [loadAll]);
 
   // ── Pre-fill form da URL params (es. da popup Rosa di un'altra squadra) ─────
   useEffect(() => {
@@ -9313,18 +9300,30 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
   const [controffertaId, setControffertaId] = useState(null);
   const [controffertaPrezzo, setControffertaPrezzo] = useState("");
 
-  async function eseguiAccettazione(t) {
-    const mercatoAperto = getMercatoStatus().aperto;
-    const isDifferito = t.fuori_mercato || !mercatoAperto;
-    const msg = isDifferito
-      ? `Confermi di accettare?\n\nIl trasferimento di ${t.giocatore} sarà IN ATTESA fino all'apertura del mercato (art. 5.1.1).\nGiocatore e soldi si muoveranno il 1° giorno di mercato disponibile.`
-      : `Confermi il trasferimento di ${t.giocatore} per ${t.prezzo}M?`;
+  async function eseguiAccettazione(t, azione = 'accetta') {
+    const isAcquisto = ['cessione', 'clausola'].includes(t.tipo) || azione === 'clausola';
+    const isDifferito = !getMercatoStatus().aperto;
+    const prezzo = t.prezzo;
+    const msg = azione === 'clausola'
+      ? `Attivare la clausola rescissoria per ${t.giocatore} alle condizioni regolamentari?${isDifferito ? ' L’importo viene addebitato subito e il giocatore arriva alla riapertura.' : ''}`
+      : isDifferito
+      ? (isAcquisto
+        ? `Confermi l’acquisto di ${t.giocatore} per ${prezzo}M? L’importo viene addebitato subito. Il giocatore si trasferisce e il cedente incassa alla riapertura del mercato.`
+        : `Confermi il prestito di ${t.giocatore}? Il trasferimento verrà effettuato alla riapertura del mercato.`)
+      : `Confermi il trasferimento di ${t.giocatore} per ${prezzo}M?`;
     if (!window.confirm(msg)) return;
     setLoading(true);
     try {
-      if (isDifferito) {
-        // Trasferimento differito: aggiorna solo lo stato, non muovere il giocatore
-        await updateTrattativa(t.id, { stato: 'accettata_differita', updated_at: new Date().toISOString() });
+      if (isAcquisto) {
+        const risultato = await rispondiTrattativaMercato(t, azione);
+        if (risultato?.differito) alert(`Acquisto confermato. Importo addebitato, trasferimento previsto dal ${risultato.previstoIl}.`);
+        for (const squadra of [t.da_squadra, t.a_squadra]) {
+          cacheInvalidate('rosa_' + squadra);
+          cacheInvalidate('contratti_' + squadra);
+        }
+        cacheInvalidate('rose_all_');
+      } else if (isDifferito) {
+        await updateTrattativa(t.id, { stato: 'accettata_differita' });
       } else {
         await eseguiTrasferimento(t).catch(e => { throw new Error(`Trasferimento fallito: ${e.message}`); });
         cacheInvalidate('rosa_' + t.da_squadra);
@@ -9377,41 +9376,11 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
 
   async function rispondi(t, azione) {
     if (rispostaInCorso[t.id]) return;
-
-    if (azione === 'accettata' || azione === 'completata') {
-      setRispostaInCorso(prev => ({ ...prev, [t.id]: true }));
-      try { await eseguiAccettazione(t); }
-      finally { setRispostaInCorso(prev => { const n = { ...prev }; delete n[t.id]; return n; }); }
-      return;
-    }
-
-    // Rifiuta: notifica l'altra squadra coinvolta e rimuove subito la card dalla UI.
-    // Se era una controproposta deve rispondere l'acquirente, quindi il destinatario del rifiuto è il cedente.
-    const destinatarioRifiuto = t.stato === 'controproposta' ? t.a_squadra : t.da_squadra;
-    const nuoviRifiuti = (Number(t.n_rifiuti) || 0) + 1;
-
     setRispostaInCorso(prev => ({ ...prev, [t.id]: true }));
-    setTrattative(prev => prev.map(x => x.id === t.id ? {
-      ...x,
-      stato: 'rifiutata',
-      n_rifiuti: nuoviRifiuti,
-      updated_at: new Date().toISOString(),
-    } : x));
-
     try {
-      await updateTrattativa(t.id, {
-        stato: 'rifiutata',
-        n_rifiuti: nuoviRifiuti,
-        updated_at: new Date().toISOString(),
-        deadline_risposta: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-      });
-      sendTelegramNotification('trattativa_rifiutata', {
-        giocatore: t.giocatore,
-        importo: t.prezzo,
-        da_squadra: t.da_squadra,
-        a_squadra: t.a_squadra,
-      }, destinatarioRifiuto);
-    } catch(e) {
+      if (azione === 'rifiutata') await rispondiTrattativaMercato(t, 'rifiuta');
+      else await eseguiAccettazione(t, azione === 'clausola' ? 'clausola' : 'accetta');
+    } catch (e) {
       alert(`Errore: ${e.message}`);
     } finally {
       setRispostaInCorso(prev => { const n = { ...prev }; delete n[t.id]; return n; });
@@ -9421,44 +9390,39 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
 
   async function inviaControfferta(t) {
     if (rispostaInCorso[t.id]) return;
-    const nuovoPrezzo = parseFloat(controffertaPrezzo);
-    if (!nuovoPrezzo || nuovoPrezzo <= 0) { alert("Inserisci un prezzo valido"); return; }
-    const quot = t.quot_giocatore || 0;
-    if (nuovoPrezzo < quot / 2) { alert(`Prezzo minimo: ${(quot/2).toFixed(2)}M (½ della quotazione)`); return; }
-
+    const prezzo = Number(controffertaPrezzo);
+    if (!Number.isFinite(prezzo) || prezzo <= 0) { alert('Inserisci un prezzo valido'); return; }
+    if (prezzo < Number(t.quot_giocatore || 0) / 2) {
+      alert(`Prezzo minimo: ${prezzoMinimo(t.quot_giocatore)}M (½ della quotazione)`);
+      return;
+    }
     setRispostaInCorso(prev => ({ ...prev, [t.id]: true }));
-    setTrattative(prev => prev.map(x => x.id === t.id ? {
-      ...x,
-      stato: 'controproposta',
-      prezzo: nuovoPrezzo,
-      n_rifiuti: (Number(t.n_rifiuti) || 0) + 1,
-      note: `[CONTROFFERTA ${nuovoPrezzo}M] ${t.note || ''}`.trim(),
-      updated_at: new Date().toISOString(),
-      deadline_risposta: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-    } : x));
-
     try {
-      await updateTrattativa(t.id, {
-        stato: 'controproposta',
-        prezzo: nuovoPrezzo,
-        n_rifiuti: (Number(t.n_rifiuti) || 0) + 1,
-        note: `[CONTROFFERTA ${nuovoPrezzo}M] ${t.note || ''}`.trim(),
-        updated_at: new Date().toISOString(),
-        deadline_risposta: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),
-      });
-      const payload = {
-        giocatore: t.giocatore,
-        importo: nuovoPrezzo,
-        importo_precedente: t.prezzo,
-        da_squadra: t.da_squadra,
-        a_squadra: t.a_squadra,
-      };
-      // Notifica privata a entrambe le squadre coinvolte.
-      sendTelegramNotification('trattativa_controfferta', payload, t.da_squadra);
-      sendTelegramNotification('trattativa_controfferta', payload, t.a_squadra);
+      await rispondiTrattativaMercato(t, 'controfferta', prezzo);
       setControffertaId(null);
       setControffertaPrezzo("");
-    } catch(e) {
+    } catch (e) {
+      alert(`Errore: ${e.message}`);
+    } finally {
+      setRispostaInCorso(prev => { const n = { ...prev }; delete n[t.id]; return n; });
+      await loadAll();
+    }
+  }
+
+  async function scegliOpzione53(t, acquista) {
+    if (rispostaInCorso[t.id]) return;
+    setRispostaInCorso(prev => ({ ...prev, [t.id]: true }));
+    try {
+      const risultato = await rispondiTrattativaMercato(t, acquista ? 'opzione_si' : 'opzione_no');
+      if (acquista) {
+        for (const squadra of [t.da_squadra, t.a_squadra]) {
+          cacheInvalidate('rosa_' + squadra);
+          cacheInvalidate('contratti_' + squadra);
+        }
+        cacheInvalidate('rose_all_');
+        if (risultato?.differito) alert(`Acquisto confermato. Importo addebitato, trasferimento previsto dal ${risultato.previstoIl}.`);
+      }
+    } catch (e) {
       alert(`Errore: ${e.message}`);
     } finally {
       setRispostaInCorso(prev => { const n = { ...prev }; delete n[t.id]; return n; });
@@ -9592,13 +9556,19 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
 
   const myTrattative = trattative.filter(t => t.da_squadra === mySquadra || t.a_squadra === mySquadra);
   const tutteTrattative = isAdmin ? trattative : myTrattative;
+  const inNegoziazione = t => ['in attesa', 'in_attesa', 'controproposta'].includes(t.stato) && !t.opzione_53_scade_at;
+  const opzioni53 = myTrattative.filter(t => t.da_squadra === mySquadra && t.opzione_53_scade_at &&
+    ['in attesa', 'in_attesa', 'controproposta'].includes(t.stato) && Date.parse(t.opzione_53_scade_at) > now.getTime());
+  const [opzioniRinviate, setOpzioniRinviate] = useState([]);
+  const opzione53 = opzioni53.find(t => !opzioniRinviate.includes(t.id));
+  useLockBodyScroll(Boolean(opzione53));
   const astePending = aste.filter(a => a.stato === 'attiva');
   const asteChiuse  = aste.filter(a => a.stato !== 'attiva');
 
   // ── Home Mercato: trattative in attesa di una mia risposta + ultime 8
   // operazioni concluse in TUTTA la lega (non solo della propria squadra —
   // solo esiti positivi, mai rifiutate/perse/scadute). ──
-  const trattativeDaRispondere = myTrattative.filter(t => t.stato === 'in attesa' && t.a_squadra === mySquadra);
+  const trattativeDaRispondere = myTrattative.filter(t => inNegoziazione(t) && getDestinatarioTrattativa(t) === mySquadra);
   const ultimeOperazioni = [
     ...trattative.filter(t => t.stato === 'completata').map(t => ({
       key: 'tr' + t.id, data: t.updated_at || t.created_at, icon: '🤝',
@@ -9631,6 +9601,43 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {opzioni53.length > 0 && (
+        <div style={{ padding: 14, borderRadius: 12, border: "1px solid #f59e0b48", background: "#f59e0b15" }}>
+          {opzioni53.map(t => (
+            <button key={t.id} className="trattativa-action-btn"
+              onClick={() => setOpzioniRinviate(prev => prev.filter(id => id !== t.id))}
+              style={{ margin: 4, padding: "8px 12px", borderRadius: 9, background: "#f59e0b25", color: "#fbbf24", border: 0 }}>
+              Decidi su {t.giocatore} · {formatMln(t.opzione_53_prezzo)}
+            </button>
+          ))}
+        </div>
+      )}
+      {opzione53 && (
+        <div role="dialog" aria-modal="true" aria-labelledby="titolo-opzione-53"
+          style={{ position: "fixed", inset: 0, zIndex: 300, background: "#000b", display: "grid", placeItems: "center", padding: 16 }}>
+          <div style={{ width: "100%", maxWidth: 450, background: "#1a1d27", padding: 22, borderRadius: 16, border: "1px solid #f59e0b55" }}>
+            <h2 id="titolo-opzione-53" style={{ fontSize: 20, color: "#f0f0f0", marginTop: 0 }}>Acquista a metà quotazione</h2>
+            <p style={{ color: "#ddd" }}>
+              {opzione53.a_squadra} non ha risposto entro 96 ore. Puoi prendere <b>{opzione53.giocatore}</b> per <b>{formatMln(opzione53.opzione_53_prezzo)}</b>.
+            </p>
+            <p style={{ color: "#aaa", fontSize: 12 }}>
+              Scade il {new Date(opzione53.opzione_53_scade_at).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' })} (ora italiana).
+              {!mercato.aperto && ' L’importo viene addebitato subito e il giocatore arriva alla riapertura.'}
+            </p>
+            <div className="trattativa-actions">
+              <button autoFocus className="trattativa-action-btn" disabled={!!rispostaInCorso[opzione53.id]}
+                style={{ background: "#10b98125", color: "#34d399", border: 0 }}
+                onClick={() => scegliOpzione53(opzione53, true)}>Acquista</button>
+              <button className="trattativa-action-btn" disabled={!!rispostaInCorso[opzione53.id]}
+                style={{ background: "#ef444420", color: "#f87171", border: 0 }}
+                onClick={() => scegliOpzione53(opzione53, false)}>Rinuncia</button>
+              <button className="trattativa-action-btn" disabled={!!rispostaInCorso[opzione53.id]}
+                style={{ background: "#ffffff15", color: "#ddd", border: 0 }}
+                onClick={() => setOpzioniRinviate(prev => [...prev, opzione53.id])}>Più tardi</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Banner stato mercato ── */}
       {statoMercato && (
@@ -9833,8 +9840,10 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
             🔔 {offerteInAttesa.length} OFFERT{offerteInAttesa.length === 1 ? "A" : "E"} IN ATTESA DI RISPOSTA
           </div>
           {offerteInAttesa.map(o => {
-            const stato = calcolaStatoNotificaOfferta(o);
-            const colori = { ok: "#888", warning: "#f59e0b", danger: "#f97316", critical: "#ef4444", max: "#ef4444", scaduta: "#ef4444" };
+            const stato = o.opzione_53_scade_at
+              ? { urgenza: 'warn1', messaggio: 'Disponibile l’acquisto a metà quotazione' }
+              : calcolaStatoTrattativaMercato(o);
+            const colori = { ok: "#aaa", warn1: "#f59e0b", warn3: "#f97316", warn5: "#ef4444", scaduta: "#ef4444" };
             const daTeam = teams.find(t => t.name === o.da_squadra);
             const aTeam = teams.find(t => t.name === o.a_squadra);
             return (
@@ -9851,7 +9860,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
               </div>
             );
           })}
-          <div style={{ fontSize: 9, color: "#555", marginTop: 2 }}>Penalità art. 5.3: 1M dopo 24h · 3M dopo 48h · 5M dopo 72h · acquisto forzato a ½Q dopo 96h</div>
+          <div style={{ fontSize: 9, color: "#555", marginTop: 2 }}>Penalità complessive: 1M dopo 24h · 3M dopo 48h · 5M dopo 72h. Dopo 96h, l’acquirente ha 24h per decidere se acquistare a metà quotazione.</div>
         </div>
       )}
 
@@ -9906,7 +9915,10 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
               </div>
               {differiti.map(t => (
                 <div key={t.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "5px 0", borderTop: "1px solid #ffffff08", flexWrap: "wrap", gap: 6 }}>
-                  <span style={{ fontSize: 12, color: "#ddd" }}>{t.giocatore} · {t.a_squadra} → {t.da_squadra} · {t.prezzo}M</span>
+                  <span style={{ fontSize: 12, color: "#ddd" }}>{t.giocatore} · {t.a_squadra} → {t.da_squadra} · {t.prezzo}M
+                    {Number(t.acconto_mercato) > 0 ? ' · importo già addebitato all’acquirente' : ''}
+                    {t.trasferimento_previsto_il ? ` · previsto dal ${t.trasferimento_previsto_il}` : ''}
+                  </span>
                   {isAdmin && getMercatoStatus().aperto && (
                     <button onClick={async () => { setLoading(true); try { await eseguiTrasferimento(t); await aggiornaFantaSquadraListone(t.giocatore, t.da_squadra); await aggiornaStipendioDopoTrasferimento(t.giocatore, t.da_squadra); await loadAll(); } catch(e){alert(e.message);} finally{setLoading(false);} }}
                       disabled={loading}
@@ -9916,7 +9928,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                   )}
                 </div>
               ))}
-              {!getMercatoStatus().aperto && <div style={{ fontSize: 10, color: "#555", marginTop: 6 }}>Il bottone "Esegui" appare automaticamente all'apertura del mercato.</div>}
+              {!getMercatoStatus().aperto && <div style={{ fontSize: 10, color: "#555", marginTop: 6 }}>Gli acquisti definitivi vengono eseguiti alla riapertura. Il cedente incassa al trasferimento.</div>}
             </div>
           ); })()}
 
@@ -10257,16 +10269,16 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
           {loading ? <div style={{ fontSize: 12, color: "#555" }}>Caricamento...</div> : (
             <>
               {/* In attesa */}
-              {tutteTrattative.filter(t => t.stato === 'in attesa' || t.stato === 'controproposta').length > 0 && (
+              {tutteTrattative.filter(inNegoziazione).length > 0 && (
                 <div style={{ background: "#ffffff06", border: "1.5px solid #ffffff12", borderRadius: 16, padding: 18 }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: "#f59e0b", letterSpacing: "0.1em", marginBottom: 14 }}>⏳ IN ATTESA DI RISPOSTA</div>
-                  {tutteTrattative.filter(t => t.stato === 'in attesa' || t.stato === 'controproposta')
+                  {tutteTrattative.filter(inNegoziazione)
                     // Ricevute (tocca a te rispondere) separate visivamente dalle
                     // inviate (sei in attesa che risponda l'altro) — stessa lista,
                     // stessi dati, solo raggruppate invece che mischiate.
                     .sort((a, b) => {
-                      const aRic = (a.stato === 'controproposta' ? a.da_squadra : a.a_squadra) === mySquadra ? 0 : 1;
-                      const bRic = (b.stato === 'controproposta' ? b.da_squadra : b.a_squadra) === mySquadra ? 0 : 1;
+                      const aRic = getDestinatarioTrattativa(a) === mySquadra ? 0 : 1;
+                      const bRic = getDestinatarioTrattativa(b) === mySquadra ? 0 : 1;
                       return aRic - bRic;
                     })
                     .map(t => {
@@ -10274,13 +10286,13 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                     const urgente = hLeft <= 6;
                     const daTeam = teams.find(x => x.name === t.da_squadra);
                     const aTeam  = teams.find(x => x.name === t.a_squadra);
-                    const squadraCheDeveRispondere = t.stato === 'controproposta' ? t.da_squadra : t.a_squadra;
+                    const squadraCheDeveRispondere = getDestinatarioTrattativa(t);
                     const canRispondi = squadraCheDeveRispondere === mySquadra || isAdmin;
                     const bonusRows = getBonusRows(t.id);
                     const bonusTotale = getBonusTotale(t.id);
                     const prezzoBase = Number(t.prezzo || 0);
                     const prezzoPotenziale = getPrezzoPotenziale(t);
-                    const squadraCheRispondeOra = t.stato === 'controproposta' ? t.da_squadra : t.a_squadra;
+                    const squadraCheRispondeOra = getDestinatarioTrattativa(t);
                     const isRicevuta = squadraCheRispondeOra === mySquadra;
                     return (
                       <div key={t.id} onClick={() => setDetailTrattativa({ t, withSalaryRecap: true })} style={{ background: urgente ? "#ef444410" : "#ffffff08", border: `1px solid ${urgente ? "#ef444430" : "#ffffff10"}`, borderRadius: 12, padding: "12px 14px", marginBottom: 8, cursor: "pointer" }}>
@@ -10340,15 +10352,9 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                                 {Number(t.n_rifiuti||0) >= 2 ? ` (${t.n_rifiuti} rifiuti/controfferte)` : " (48h trascorse)"}
                               </div>
                               <div style={{ fontSize: 10, color: "#888", marginBottom: 6 }}>
-                                Valore: {(Number(t.quot_giocatore) * 1.75).toFixed(2)}M · Al venditore: {(Number(t.quot_giocatore) * 1.75 * 3/4).toFixed(2)}M (art. 5.5.2)
+                                Valore regolamentare: 1,75 × Q, oppure 2 × Q con Clausola Segreta. Al venditore spetta il 75%.
                               </div>
-                              <button onClick={async () => {
-                                const prezzoClaus = parseFloat((Number(t.quot_giocatore) * 1.75).toFixed(2));
-                                if (!window.confirm(`Attivare clausola rescissoria per ${t.giocatore}?\nCosto: ${prezzoClaus}M (al venditore: ${(prezzoClaus*3/4).toFixed(2)}M)\nIl proprietario non può rifiutarsi.`)) return;
-                                try {
-                                  await rispondi({ ...t, tipo: 'clausola', prezzo: prezzoClaus }, 'accettata');
-                                } catch(e) { alert(e.message); }
-                              }} style={{ padding: "5px 14px", borderRadius: 999, border: "none", background: "#f59e0b", color: "#000", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+                              <button onClick={() => rispondi(t, 'clausola')} style={{ padding: "5px 14px", borderRadius: 999, border: "none", background: "#f59e0b", color: "#000", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
                                 ⚡ Acquista con clausola
                               </button>
                             </div>
@@ -10359,7 +10365,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
                           {/* Countdown risposta 24h (art. 5.3) */}
                           <div style={{ minWidth: 140 }}>
                             <div style={{ fontSize: 10, color: urgente ? "#ef4444" : "#555" }}>
-                              ⏱ {hLeft}h rimaste · penalità: {hLeft > 24 ? "—" : hLeft > 0 ? "1M" : hLeft === 0 ? "5M" : "96h rule"}
+                              {hLeft > 0 ? `⏱ Prima scadenza tra circa ${hLeft}h` : "⏱ Primo termine trascorso"}
                             </div>
                             {(() => {
                               const msRimasti = new Date(t.deadline_risposta) - now;
@@ -10414,7 +10420,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
               )}
 
               {/* Nessuna trattativa attiva */}
-              {tutteTrattative.filter(t => t.stato === 'in attesa' || t.stato === 'controproposta').length === 0 && (
+              {tutteTrattative.filter(inNegoziazione).length === 0 && (
                 <div style={{ fontSize: 12, color: "#555", fontStyle: "italic", textAlign: "center", padding: 20 }}>Nessuna trattativa in corso</div>
               )}
             </>
@@ -10643,7 +10649,7 @@ function MercatoPage({ profile, isAdmin, teams, offerteInAttesa = [], statoMerca
             <select value={storicoFilterStato} onChange={e => setStoricoFilterStato(e.target.value)}
               style={{ padding: "6px 10px", borderRadius: 8, border: "1px solid #ffffff18", background: "#0d0f14", color: "#f0f0f0", fontSize: 12 }}>
               <option value="tutti">Tutti gli stati</option>
-              {Array.from(new Set(tutteTrattative.filter(t => t.stato !== 'in attesa' && t.stato !== 'controproposta').map(t => t.stato))).map(s => (
+              {Array.from(new Set(tutteTrattative.filter(t => !inNegoziazione(t) && !(t.opzione_53_scade_at && ['in attesa','in_attesa','controproposta'].includes(t.stato))).map(t => t.stato))).map(s => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
@@ -12247,7 +12253,7 @@ function SvincolatiPage({ profile, isAdmin }) {
 
   // Tick ogni 30s per aggiornare countdown
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 600000);
+    const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
 
@@ -15052,7 +15058,7 @@ function AdminControlRoomPage({ teams }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#888', letterSpacing: '0.1em' }}>🔴 BUDGET NEGATIVO — PENALIZZAZIONI (art. 7.2)</div>
               <div style={{ background: '#ef444408', border: '1px solid #ef444420', borderRadius: 10, padding: '10px 14px', fontSize: 12, color: '#aaa', lineHeight: 1.6 }}>
-                Squadre con bilancio negativo ricevono penalizzazioni punti ogni settimana:<br/>
+                Dopo 7 giorni consecutivi con bilancio negativo scattano le penalizzazioni settimanali:<br/>
                 <b style={{ color: '#f87171' }}>0 → −10M</b>: −5 pt · <b style={{ color: '#f87171' }}>−10 → −20M</b>: −10 pt · <b style={{ color: '#f87171' }}>−20 → −30M</b>: −15 pt · <b style={{ color: '#f87171' }}>oltre −30M</b>: −15 pt (stessa fascia)
               </div>
               <button
@@ -15073,7 +15079,9 @@ function AdminControlRoomPage({ teams }) {
                   ? <div style={{ fontSize: 13, color: '#10b981', fontWeight: 700 }}>✓ Nessuna squadra in negativo</div>
                   : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {bilancioNegData.map(t => {
-                        const penPunti = t.fascia?.pts || 0;
+                        const inizio = Date.parse(t.bilancioNegInizio || `${t.bilancioNegDal}T00:00:00`);
+                        const scadenza = inizio + 7 * 86400000;
+                        const penPunti = Date.now() >= scadenza ? (t.fascia?.pts || 0) : 0;
                         const isBusyThis = bilancioNegBusy === t.name;
                         return (
                           <div key={t.name} style={{ background: '#ef444408', border: '1px solid #ef444425', borderRadius: 12, padding: '12px 14px' }}>
@@ -15095,6 +15103,13 @@ function AdminControlRoomPage({ teams }) {
                                   if (!window.confirm(`Applicare penalizzazione di −${penPunti} pt a ${t.name}?\n\nBilancio: ${(t.bilancio||0).toFixed(1)}M`)) return;
                                   setBilancioNegBusy(t.name);
                                   try {
+                                    const { data: attuale, error } = await supabase.from('squadre')
+                                      .select('bilancio,bilancio_neg_iniziato_at').eq('name', t.name).single();
+                                    if (error) throw error;
+                                    if (!attuale || Number(attuale.bilancio) >= 0 || !attuale.bilancio_neg_iniziato_at ||
+                                      Date.now() < Date.parse(attuale.bilancio_neg_iniziato_at) + 7 * 86400000) {
+                                      throw new Error('La squadra è ancora entro i sette giorni o è già rientrata.');
+                                    }
                                     await insertPenalita({
                                       squadra: t.name,
                                       stagione: STAGIONE_CR,
@@ -15112,7 +15127,7 @@ function AdminControlRoomPage({ teams }) {
                                   finally { setBilancioNegBusy(null); }
                                 }}
                                 style={{ padding: '6px 14px', borderRadius: 8, border: '1.5px solid #ef444450', background: '#ef444415', color: '#ef4444', fontSize: 11, fontWeight: 700, cursor: 'pointer', opacity: penPunti ? 1 : 0.4 }}>
-                                {isBusyThis ? '…' : `⚠️ Applica −${penPunti} pt`}
+                                {isBusyThis ? '…' : penPunti ? `⚠️ Applica −${penPunti} pt` : 'Entro i 7 giorni'}
                               </button>
                             </div>
                           </div>
@@ -17635,15 +17650,19 @@ function AppInner() {
     if (!session || !profile?.squadra) return;
     const load = async () => {
       const nuove = await getOfferteInAttesa(profile.squadra).catch(() => []);
-      if (JSON.stringify(nuove.map(o=>o.id).sort()) !== JSON.stringify(offerteRef.current.map(o=>o.id).sort())) {
+      const firma = lista => JSON.stringify(lista.map(o => [o.id, o.updated_at, o.opzione_53_scade_at]).sort());
+      if (firma(nuove) !== firma(offerteRef.current)) {
         offerteRef.current = nuove;
         setOfferteInAttesa(nuove);
       }
     };
     load();
     // Realtime safe mode: mantiene il caricamento iniziale ma non apre websocket/subscription.
-    if (REALTIME_SAFE_MODE) return;
-    // Nessun setInterval — si aggiorna solo quando cambiano le trattative nel DB
+    if (REALTIME_SAFE_MODE) {
+      const timer = setInterval(() => { if (!document.hidden) load(); }, 120000);
+      document.addEventListener('visibilitychange', load);
+      return () => { clearInterval(timer); document.removeEventListener('visibilitychange', load); };
+    }
     const sub = supabase.channel('trattative-notif')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trattative' }, load)
       .subscribe();
@@ -17742,7 +17761,7 @@ function AppInner() {
     const ci = clubIdentities[t.name] || {};
     const base = { stemma_url: ci.stemma_url||null, stemma_thumb_url: ci.stemma_thumb_url||null, maglia_casa_url: ci.maglia_casa_url||null, maglia_trasferta_url: ci.maglia_trasferta_url||null, maglia_terza_url: ci.maglia_terza_url||null };
     if (!db) return { ...t, ...base, fpf: fpfMap[t.name]??null };
-    return { ...t, ...base, bilancio: db.bilancio, salaryUsed: db.salary_used, scBonusObiettivi: db.sc_bonus_obiettivi||0, giocatori: db.giocatori, u21: db.u21, fairPlay1: db.fair_play1, fairPlay2: db.fair_play2, penalita: db.penalita, guadGiornate: db.guad_giornate, guadObiettivi: db.guad_obiettivi, guadInv: db.guad_inv, clausoleIn: db.clausole_in, clausoleOut: db.clausole_out, euroInvestiti: db.euro_investiti||0, mlnExtra: db.mln_extra||0, euroBiennio: db.euro_biennio||0, scNegativoDal: db.sc_negativo_dal||null, mercatoBloccato: db.mercato_bloccato||false, bilancioNegDal: db.bilancio_neg_dal||null, bilancioNegSettimane: db.bilancio_neg_settimane||0, fallimento: db.fallimento||false, fallimentoDal: db.fallimento_dal||null, fpf: fpfMap[t.name]??null, biennio: db.biennio||'2025-27', quotaPagata: db.quota_pagata||false, quotaStagionePagata: db.quota_stagione_pagata||null, quotaPagataIl: db.quota_pagata_il||null, quotaTesoriere: db.quota_tesoriere||null, iscrizionePagata: db.iscrizione_pagata||false, iscrizioneStagionePagata: db.iscrizione_stagione_pagata||null, iscrizionePagataIl: db.iscrizione_pagata_il||null };
+    return { ...t, ...base, bilancio: db.bilancio, salaryUsed: db.salary_used, scBonusObiettivi: db.sc_bonus_obiettivi||0, giocatori: db.giocatori, u21: db.u21, fairPlay1: db.fair_play1, fairPlay2: db.fair_play2, penalita: db.penalita, guadGiornate: db.guad_giornate, guadObiettivi: db.guad_obiettivi, guadInv: db.guad_inv, clausoleIn: db.clausole_in, clausoleOut: db.clausole_out, euroInvestiti: db.euro_investiti||0, mlnExtra: db.mln_extra||0, euroBiennio: db.euro_biennio||0, scNegativoDal: db.sc_negativo_dal||null, mercatoBloccato: db.mercato_bloccato||false, bilancioNegDal: db.bilancio_neg_dal||null, bilancioNegInizio: db.bilancio_neg_iniziato_at||null, bilancioNegSettimane: db.bilancio_neg_settimane||0, fallimento: db.fallimento||false, fallimentoDal: db.fallimento_dal||null, fpf: fpfMap[t.name]??null, biennio: db.biennio||'2025-27', quotaPagata: db.quota_pagata||false, quotaStagionePagata: db.quota_stagione_pagata||null, quotaPagataIl: db.quota_pagata_il||null, quotaTesoriere: db.quota_tesoriere||null, iscrizionePagata: db.iscrizione_pagata||false, iscrizioneStagionePagata: db.iscrizione_stagione_pagata||null, iscrizionePagataIl: db.iscrizione_pagata_il||null };
   }), [squadreDB, fpfMap, clubIdentities]);
 
   const isAdmin = profile?.ruolo === "admin" || profile?.ruolo === "founder";
