@@ -13642,6 +13642,291 @@ function AdminLoadButton({ onClick, children, tone = 'indigo', disabled = false 
   );
 }
 
+const STATI_OFFERTA_IN_ATTESA = new Set(['in attesa', 'in_attesa', 'controproposta']);
+const NUMERO_OFFERTE_PER_PAGINA = 20;
+const FORMATO_DATA_OFFERTE = new Intl.DateTimeFormat('it-IT', {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Europe/Rome',
+});
+const FORMATO_IMPORTI_OFFERTE = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2 });
+
+function dataRegistroOfferte(valore) {
+  const ms = typeof valore === 'number' ? valore : Date.parse(valore);
+  return Number.isFinite(ms) ? FORMATO_DATA_OFFERTE.format(ms) : '—';
+}
+
+function importoRegistroOfferte(valore) {
+  const numero = Number(valore);
+  return valore != null && Number.isFinite(numero) ? `${FORMATO_IMPORTI_OFFERTE.format(numero)} M` : '—';
+}
+
+async function caricaPagineRegistroOfferte(creaQuery, signal) {
+  const dimensione = 200;
+  const righe = [];
+  for (let da = 0; ; da += dimensione) {
+    const { data = [], error } = await creaQuery().range(da, da + dimensione - 1).abortSignal(signal);
+    if (error) throw error;
+    righe.push(...data);
+    if (data.length < dimensione) return righe;
+  }
+}
+
+function riepilogoOffertaAdmin(offerta, movimenti, adesso, contabilitàDisponibile) {
+  const aperta = STATI_OFFERTA_IN_ATTESA.has(offerta.stato);
+  const opzione = aperta && Boolean(offerta.opzione_53_scade_at);
+  const inAttesa = aperta && !opzione;
+  const risposta = getDestinatarioTrattativa(offerta);
+  const scadenzaRisposta = offerta.deadline_risposta
+    ? Date.parse(offerta.deadline_risposta)
+    : Date.parse(offerta.updated_at || offerta.created_at) + 24 * 3600000;
+  const scadenza = opzione ? Date.parse(offerta.opzione_53_scade_at) : scadenzaRisposta;
+  const multaRegistrata = Number(offerta.penalta_applicata || 0);
+  const addebitato = movimenti.reduce((somma, movimento) => somma + Number(movimento.uscita || 0), 0);
+  const esente = Boolean(offerta.offerta_spontanea);
+  const avvisi = [];
+  const margineCronMs = 5 * 60000;
+  const passate = adesso - scadenzaRisposta;
+  let multaPrevista = null;
+  let prossimoScatto = null;
+
+  if (inAttesa && !esente && Number.isFinite(scadenzaRisposta)) {
+    const scatti = [[0, 1], [24, 3], [48, 5]];
+    const raggiunti = scatti.filter(([ore]) => passate >= ore * 3600000);
+    const [oreUltimo, importoUltimo] = raggiunti.at(-1) || [null, 0];
+    multaPrevista = importoUltimo;
+    const prossimo = scatti.find(([ore]) => passate < ore * 3600000);
+    if (prossimo) prossimoScatto = { data: scadenzaRisposta + prossimo[0] * 3600000, importo: prossimo[1] };
+    if (multaRegistrata < multaPrevista && passate >= oreUltimo * 3600000 + margineCronMs) {
+      avvisi.push('Scatto atteso ancora da registrare');
+    }
+    if (multaRegistrata > multaPrevista) avvisi.push('Multa registrata sopra la soglia del turno');
+    if (passate >= 72 * 3600000 + margineCronMs) avvisi.push('Esito delle 96 ore ancora da registrare');
+  }
+  if (inAttesa && !Number.isFinite(scadenzaRisposta)) avvisi.push('Scadenza non disponibile');
+  if (opzione && adesso >= scadenza + margineCronMs) avvisi.push('Opzione scaduta ancora aperta');
+  if (contabilitàDisponibile) {
+    if (inAttesa && risposta && Number.isFinite(scadenzaRisposta)) {
+      const inizioTurno = scadenzaRisposta - 24 * 3600000;
+      const nelTurno = movimenti.filter(m => Date.parse(m.created_at) >= inizioTurno);
+      const alDestinatario = nelTurno.filter(m => m.squadra === risposta)
+        .reduce((somma, m) => somma + Number(m.uscita || 0), 0);
+      if (nelTurno.some(m => m.squadra !== risposta)) avvisi.push('Addebito del turno a un’altra squadra');
+      if (multaRegistrata > alDestinatario + 0.005) avvisi.push('Addebito del turno mancante o insufficiente');
+      if (alDestinatario > multaRegistrata + 0.005) avvisi.push('Addebito del turno superiore alla multa registrata');
+    } else if (multaRegistrata > addebitato + 0.005) {
+      avvisi.push('Multa senza addebito associato per ID');
+    }
+  }
+  const stato = opzione ? 'Opzione 96 ore' : inAttesa && offerta.stato !== 'controproposta'
+    ? 'In attesa' : ({ controproposta: 'Controfferta', accettata_differita: 'Trasferimento differito' }[offerta.stato]
+      || (offerta.stato || '—').replaceAll('_', ' '));
+
+  return {
+    offerta, movimenti, aperta, inAttesa, opzione, risposta, scadenza, stato, esente,
+    multaRegistrata, multaPrevista, prossimoScatto, addebitato, avvisi,
+  };
+}
+
+function AdminRegistroOfferte({ teams }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const [caricamento, setCaricamento] = useState(true);
+  const [errore, setErrore] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [squadra, setSquadra] = useState('');
+  const [filtro, setFiltro] = useState('tutte');
+  const [ricerca, setRicerca] = useState('');
+  const [pagina, setPagina] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let occupato = false;
+    async function aggiorna() {
+      if (occupato || document.hidden) return;
+      occupato = true;
+      setCaricamento(true);
+      setErrore('');
+      try {
+        const [trattative, movimenti] = await Promise.allSettled([
+          caricaPagineRegistroOfferte(() => supabase.from('trattative').select(
+            'id,giocatore,da_squadra,a_squadra,tipo,prezzo,stato,created_at,updated_at,deadline_risposta,risposta_da,offerta_spontanea,promemoria_2h,promemoria_1h,penalta_applicata,opzione_53_prezzo,opzione_53_scade_at'
+          ).order('created_at', { ascending: false }).order('id', { ascending: false }), controller.signal),
+          caricaPagineRegistroOfferte(() => supabase.from('movimenti')
+            .select('id,squadra,descrizione,uscita,data,created_at')
+            .ilike('descrizione', 'Penalità ritardo risposta (art. 5.3):%')
+            .order('id', { ascending: false }), controller.signal),
+        ]);
+        if (controller.signal.aborted) return;
+        if (trattative.status === 'rejected') throw trattative.reason;
+        setSnapshot({
+          trattative: trattative.value,
+          movimenti: movimenti.status === 'fulfilled' ? movimenti.value : null,
+          lettoIl: Date.now(),
+        });
+      } catch (e) {
+        if (!controller.signal.aborted) setErrore(e?.message || 'Impossibile caricare le trattative.');
+      } finally {
+        occupato = false;
+        if (!controller.signal.aborted) setCaricamento(false);
+      }
+    }
+    aggiorna();
+    const timer = setInterval(aggiorna, 30000);
+    document.addEventListener('visibilitychange', aggiorna);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', aggiorna);
+    };
+  }, [revision]);
+
+  const registro = useMemo(() => {
+    if (!snapshot) return [];
+    const perOfferta = new Map();
+    for (const movimento of snapshot.movimenti || []) {
+      const id = movimento.descrizione.match(/ · trattativa #(\d+)\s*$/)?.[1];
+      if (!id) continue;
+      if (!perOfferta.has(id)) perOfferta.set(id, []);
+      perOfferta.get(id).push(movimento);
+    }
+    return snapshot.trattative.map(t => riepilogoOffertaAdmin(
+      t, perOfferta.get(String(t.id)) || [], snapshot.lettoIl, snapshot.movimenti !== null
+    ));
+  }, [snapshot]);
+  const cerca = ricerca.trim().toLocaleLowerCase('it');
+  const selezionate = registro.filter(r => {
+    const t = r.offerta;
+    if (squadra && t.da_squadra !== squadra && t.a_squadra !== squadra) return false;
+    if (cerca && !`${t.giocatore} #${t.id}`.toLocaleLowerCase('it').includes(cerca)) return false;
+    switch (filtro) {
+      case 'in_attesa': return r.inAttesa;
+      case 'controproposte': return r.inAttesa && t.stato === 'controproposta';
+      case 'opzione': return r.opzione;
+      case 'multe': return r.multaRegistrata > 0 || r.addebitato > 0;
+      case 'verifica': return r.avvisi.length > 0;
+      case 'concluse': return !r.aperta;
+      default: return true;
+    }
+  });
+  const pagine = Math.max(1, Math.ceil(selezionate.length / NUMERO_OFFERTE_PER_PAGINA));
+  const paginaVisibile = Math.min(pagina, pagine - 1);
+  const righeVisibili = selezionate.slice(paginaVisibile * NUMERO_OFFERTE_PER_PAGINA, (paginaVisibile + 1) * NUMERO_OFFERTE_PER_PAGINA);
+  const stileCampo = { ...FIELD, padding: '7px 10px', maxWidth: '100%' };
+  const cella = { padding: '10px 8px', textAlign: 'left', verticalAlign: 'top' };
+  const secondario = { color: '#aaa', marginTop: 4, fontSize: 11 };
+
+  return (
+    <section aria-labelledby="titolo-registro-offerte" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <div>
+          <h2 id="titolo-registro-offerte" style={{ margin: 0, color: '#f0f0f0', fontSize: 20 }}>Offerte e penalità</h2>
+          {snapshot && <div style={secondario}>Aggiornato il {dataRegistroOfferte(snapshot.lettoIl)} · ora italiana</div>}
+        </div>
+        <AdminLoadButton onClick={() => setRevision(n => n + 1)} disabled={caricamento}>
+          {caricamento ? 'Caricamento…' : 'Aggiorna'}
+        </AdminLoadButton>
+      </div>
+      {errore && <p role="alert" style={{ color: '#fda4af', margin: 0, fontSize: 12 }}>{errore}</p>}
+      {snapshot && (
+        <>
+          {snapshot.movimenti === null && <div role="status" style={{ color: '#fbbf24', fontSize: 12 }}>Movimenti contabili non disponibili. Usa Aggiorna per riprovare.</div>}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Badge color="#818cf8">{registro.length} trattative</Badge>
+            <Badge color="#f59e0b">{registro.filter(r => r.inAttesa).length} in attesa di risposta</Badge>
+            <Badge color="#ef4444">{registro.filter(r => r.avvisi.length).length} da verificare</Badge>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <input aria-label="Cerca giocatore o numero di trattativa" placeholder="Cerca giocatore o #ID" value={ricerca}
+              onChange={e => { setRicerca(e.target.value); setPagina(0); }} style={stileCampo} />
+            <select aria-label="Filtra per squadra" value={squadra}
+              onChange={e => { setSquadra(e.target.value); setPagina(0); }} style={stileCampo}>
+              <option value="">Tutte le squadre</option>
+              {(teams || []).map(team => <option key={team.name} value={team.name}>{team.name}</option>)}
+            </select>
+            <select aria-label="Filtra offerte per stato" value={filtro}
+              onChange={e => { setFiltro(e.target.value); setPagina(0); }} style={stileCampo}>
+              <option value="tutte">Tutti gli stati</option>
+              <option value="in_attesa">In attesa di risposta</option>
+              <option value="controproposte">Controfferte in attesa</option>
+              <option value="opzione">Opzione 96 ore</option>
+              <option value="multe">Con penalità</option>
+              <option value="verifica">Da verificare</option>
+              <option value="concluse">Concluse</option>
+            </select>
+          </div>
+          <div style={{ overflowX: 'auto', border: '1px solid #ffffff15', borderRadius: 12 }}>
+            <table aria-label="Registro delle offerte dei presidenti" style={{ width: '100%', minWidth: 950, borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead style={{ borderBottom: '1px solid #ffffff20', background: '#ffffff08', color: '#ddd' }}>
+                <tr>{['Offerta', 'Squadre', 'Risposta', 'Promemoria', 'Multa del turno', 'Addebiti registrati', 'Controllo'].map(titolo =>
+                  <th scope="col" key={titolo} style={cella}>{titolo}</th>)}</tr>
+              </thead>
+              <tbody>
+                {righeVisibili.map(r => {
+                  const t = r.offerta;
+                  return (
+                    <tr key={t.id} style={{ borderBottom: '1px solid #ffffff10', color: '#ddd' }}>
+                      <td style={cella}>
+                        <strong style={{ color: '#f4f4f5' }}>{t.giocatore}</strong>
+                        <div style={secondario}>#{t.id} · {(t.tipo || '—').replaceAll('_', ' ')}</div>
+                        <div style={secondario}>{importoRegistroOfferte(t.prezzo)} · {dataRegistroOfferte(t.created_at)}</div>
+                        {t.stato === 'controproposta' && <div style={secondario}>Ultima controfferta: {dataRegistroOfferte(t.updated_at)}</div>}
+                      </td>
+                      <td style={cella}>
+                        <div>Acquirente: {t.da_squadra || '—'}</div>
+                        <div style={secondario}>Cedente: {t.a_squadra || '—'}</div>
+                      </td>
+                      <td style={cella}>
+                        <Badge color={r.aperta ? '#f59e0b' : '#818cf8'}>{r.stato}</Badge>
+                        {r.inAttesa && <div style={secondario}>{r.risposta || '—'} · entro {dataRegistroOfferte(r.scadenza)}</div>}
+                        {r.opzione && <div style={secondario}>{t.da_squadra} · {importoRegistroOfferte(t.opzione_53_prezzo)} · entro {dataRegistroOfferte(r.scadenza)}</div>}
+                        {!r.aperta && <div style={secondario}>{dataRegistroOfferte(t.updated_at)}</div>}
+                      </td>
+                      <td style={{ ...cella, whiteSpace: 'nowrap' }}>
+                        {t.promemoria_2h ? '2h gestito' : '2h —'}<br />
+                        {t.promemoria_1h ? '1h gestito' : '1h —'}
+                      </td>
+                      <td style={cella}>
+                        {r.esente ? 'Esente' : `Registrata: ${importoRegistroOfferte(r.multaRegistrata)}`}
+                        {r.multaPrevista !== null && <div style={secondario}>Attesa ora: {importoRegistroOfferte(r.multaPrevista)}</div>}
+                        {r.prossimoScatto && <div style={secondario}>{importoRegistroOfferte(r.prossimoScatto.importo)} complessivi dal {dataRegistroOfferte(r.prossimoScatto.data)}</div>}
+                      </td>
+                      <td style={cella}>
+                        {snapshot.movimenti === null ? 'Non disponibili' : r.movimenti.length > 0 ? (
+                          <details>
+                            <summary style={{ cursor: 'pointer' }}>{importoRegistroOfferte(r.addebitato)} · {r.movimenti.length} mov.</summary>
+                            {r.movimenti.map(m => <div key={m.id} style={secondario}>{m.squadra} · {importoRegistroOfferte(m.uscita)} · {dataRegistroOfferte(m.created_at)}</div>)}
+                          </details>
+                        ) : '—'}
+                      </td>
+                      <td style={cella}>
+                        {r.avvisi.length > 0 ? r.avvisi.map(avviso =>
+                          <div key={avviso} style={{ ...secondario, color: '#fda4af' }}>{avviso}</div>
+                        ) : <span aria-label="Nessuna anomalia rilevata">—</span>}
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!righeVisibili.length && <tr><td colSpan={7} style={cella}>Nessuna offerta corrisponde ai filtri.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <span style={secondario}>{selezionate.length} risultati · pagina {paginaVisibile + 1} di {pagine}</span>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={() => setPagina(paginaVisibile - 1)} disabled={paginaVisibile === 0} style={stileCampo}>Precedente</button>
+              <button onClick={() => setPagina(paginaVisibile + 1)} disabled={paginaVisibile >= pagine - 1} style={stileCampo}>Successiva</button>
+            </div>
+          </div>
+          <p style={{ ...secondario, margin: 0, lineHeight: 1.5 }}>
+            Il prezzo è l’ultima proposta salvata. Gli addebiti sono collegati tramite l’ID della trattativa.
+            I promemoria mostrano lo stato del cron. La consegna su Telegram si verifica nei log della funzione.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function AdminControlRoomPage({ teams }) {
   const [tab, setTab] = useState('panoramica');
   const [status, setStatus] = useState(null);
@@ -14063,6 +14348,7 @@ function AdminControlRoomPage({ teams }) {
     { key: 'vivaio_admin', icon: '🌱', label: 'Vivaio' },
     { key: 'prestiti_admin', icon: '🔁', label: 'Prestiti' },
     { key: 'mercato',      icon: '🏪', label: 'Mercato' },
+    { key: 'offerte_admin', icon: '🤝', label: 'Offerte e penalità' },
     { key: 'aste',         icon: '🔔', label: 'Aste' },
     { key: 'stadio',       icon: '🏟', label: 'Stadio' },
     { key: 'tasse',        icon: '📅', label: 'Tasse' },
@@ -14086,7 +14372,7 @@ function AdminControlRoomPage({ teams }) {
   const tabGroups = [
     { key: 'overview', icon: '📊', label: 'Panoramica', tabKeys: ['panoramica'] },
     { key: 'finanze',  icon: '💰', label: 'Finanze',    tabKeys: ['quote', 'tasse', 'stipendi', 'stadio', 'fpf', 'bilancio_neg', 'premi'] },
-    { key: 'mercatogrp', icon: '⚽', label: 'Mercato',   tabKeys: ['mercato', 'aste', 'svincoli_cr', 'vivaio_admin', 'prestiti_admin', 'differiti'] },
+    { key: 'mercatogrp', icon: '⚽', label: 'Mercato',   tabKeys: ['mercato', 'offerte_admin', 'aste', 'svincoli_cr', 'vivaio_admin', 'prestiti_admin', 'differiti'] },
     { key: 'lega',     icon: '🏛', label: 'Lega',       tabKeys: ['investimenti_admin', 'obiettivi_admin', 'rivalita', 'contratti'] },
     { key: 'sistema',  icon: '⚙️', label: 'Sistema',    tabKeys: ['database', 'conflitti', 'telegram', 'audit', 'utenti'] },
   ];
@@ -14872,6 +15158,8 @@ function AdminControlRoomPage({ teams }) {
               </div>}
             </div>
           )}
+
+          {tab === 'offerte_admin' && <AdminRegistroOfferte teams={teams} />}
 
           {/* ── MERCATO ── */}
           {tab === 'mercato' && (
