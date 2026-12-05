@@ -1163,6 +1163,19 @@ export async function updateTrattativa(id, fields) {
   if (error) throw error;
 }
 
+export function getDestinatarioTrattativa(t) {
+  return t.risposta_da || (t.stato === 'controproposta' || t.offerta_spontanea ? t.da_squadra : t.a_squadra);
+}
+
+export async function rispondiTrattativaMercato(t, azione, prezzo = null) {
+  const { data, error } = await supabase.rpc('mercato_risposta', {
+    p_id: t.id, p_azione: azione, p_aggiornata_at: t.updated_at ?? null, p_prezzo: prezzo,
+  });
+  if (error) throw error;
+  if (data?.errore) throw new Error(data.errore);
+  return data;
+}
+
 export async function deleteTrattativa(id) {
   const { error } = await supabase.from('trattative').delete().eq('id', id);
   if (error) throw error;
@@ -1445,6 +1458,12 @@ async function _annullaBonusPendenti(giocatoreNome, squadraCedente) {
 }
 
 export async function eseguiTrasferimento(trattativa) {
+  if (trattativa.stato === 'accettata_differita' && ['cessione', 'clausola'].includes(trattativa.tipo)) {
+    const result = await rispondiTrattativaMercato(trattativa, 'finalizza');
+    if (result?.differito) throw new Error('Il mercato è ancora chiuso.');
+    if (result?.annullata) throw new Error('Giocatore indisponibile. L’eventuale addebito è stato rimborsato.');
+    return result;
+  }
   const { da_squadra, a_squadra, giocatore, prezzo, tipo, quota_giocatore, quot_giocatore,
           scadenza_prestito, stipendio_a_chi, fuori_mercato, id, oneroso,
           giocatore_scambio } = trattativa;
@@ -2019,26 +2038,16 @@ export async function resetPassaggiSessione() {
 
 // ── Notifiche offerta — calcola scadenze risposta (art. 5.3) ─────────────────
 // Restituisce per ogni offerta in attesa quanto tempo rimane e la penalità attuale
-export function calcolaStatoNotificaOfferta(offerta) {
-  const now = new Date();
-  const creata = new Date(offerta.created_at);
-  const orePassate = (now - creata) / 3600000;
-
-  if (orePassate < 24)  return { urgenza: 'ok',       oreRimaste: 24 - orePassate,  penalita: null,    messaggio: `Risposta entro ${Math.round(24 - orePassate)}h` };
-  if (orePassate < 36)  return { urgenza: 'warning',   oreRimaste: 36 - orePassate,  penalita: '1M',    messaggio: `⚠️ Penalità 1M · ${Math.round(36  - orePassate)}h al prossimo scatto` };
-  if (orePassate < 48)  return { urgenza: 'danger',    oreRimaste: 48 - orePassate,  penalita: '3M',    messaggio: `🔴 Penalità 3M · ${Math.round(48  - orePassate)}h al prossimo scatto` };
-  if (orePassate < 72)  return { urgenza: 'critical',  oreRimaste: 72 - orePassate,  penalita: '5M',    messaggio: `🚨 Penalità 5M · ${Math.round(72  - orePassate)}h al prossimo scatto` };
-  if (orePassate < 96)  return { urgenza: 'max',       oreRimaste: 96 - orePassate,  penalita: 'Q/2',   messaggio: `💀 Acquisto forzato a ½Q tra ${Math.round(96 - orePassate)}h` };
-  return { urgenza: 'scaduta', oreRimaste: 0, penalita: 'Q/2', messaggio: '💀 Scaduta — acquisto forzato a ½Q' };
-}
-
 // Numero offerte che richiedono risposta da mySquadra
 export async function getOfferteInAttesa(mySquadra) {
-  const { data } = await supabase.from('trattative').select('*')
-    .eq('stato', 'in attesa')
-    .eq('a_squadra', mySquadra)  // offerte RICEVUTE
-    .order('created_at', { ascending: true });
-  return data || [];
+  const perSquadra = lato => supabase.from('trattative').select('*')
+    .in('stato', ['in attesa', 'in_attesa', 'controproposta']).eq(lato, mySquadra);
+  const [cedente, acquirente] = await Promise.all([perSquadra('a_squadra'), perSquadra('da_squadra')]);
+  return [...(cedente.data || []), ...(acquirente.data || [])]
+    .filter(t => t.opzione_53_scade_at
+      ? t.da_squadra === mySquadra && Date.parse(t.opzione_53_scade_at) > Date.now()
+      : getDestinatarioTrattativa(t) === mySquadra)
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 
 // ─── CLAUSOLE ────────────────────────────────────────────────────────────────
@@ -3087,7 +3096,7 @@ export async function applicaPagamentiAutomatici() {
 // ─── BILANCIO NEGATIVO (art. 7.2) ─────────────────────────────────────────────
 
 // Fasce penalità bilancio negativo (art. 7.2) — regolamento aggiornato
-// Soglie semplificate: -10/-20/-30, penalità dopo 1 settimana (2 in periodo mercato)
+// Soglie -10/-20/-30: il periodo di tolleranza è sempre di sette giorni.
 const FASCE_NEG = [
   { max: -10, pts: 5  },
   { max: -20, pts: 10 },
@@ -3112,37 +3121,25 @@ export function getPenalitaNeg(bilancio, settimane) {
   };
 }
 
-// Idempotente: le settimane trascorse si ricalcolano ogni volta dalla data di
-// inizio (bilancio_neg_dal), non da un contatore incrementato ad ogni
-// chiamata — altrimenti chiamarla più volte nella stessa settimana (es. ogni
-// volta che si apre la tab Finanze) falserebbe il conteggio. Sicura da
-// chiamare da qualunque punto dell'app, quante volte serve.
-export async function aggiornaStatoBilancioNeg(squadra, bilancio) {
-  const { data: sq } = await supabase.from('squadre').select('bilancio_neg_dal, bilancio_neg_settimane').eq('name', squadra).single();
+// Il database registra l'inizio del periodo. Il conteggio usa settimane
+// effettive e rimane compatibile con le date già registrate.
+export async function aggiornaStatoBilancioNeg(squadra) {
+  const { data: sq } = await supabase.from('squadre')
+    .select('bilancio,bilancio_neg_iniziato_at,bilancio_neg_dal,bilancio_neg_settimane')
+    .eq('name', squadra).single();
   if (!sq) return;
+  if (Number(sq.bilancio) >= 0) return { reset: true, cambiato: false };
 
-  if (bilancio >= 0) {
-    const eraNegativo = Boolean(sq.bilancio_neg_dal || sq.bilancio_neg_settimane);
-    if (eraNegativo) {
-      await supabase.from('squadre').update({ bilancio_neg_dal: null, bilancio_neg_settimane: 0 }).eq('name', squadra);
-    }
-    return { reset: true, cambiato: eraNegativo };
-  }
-
-  const oggiStr = new Date().toISOString().slice(0, 10);
-  if (!sq.bilancio_neg_dal) {
-    await supabase.from('squadre').update({ bilancio_neg_dal: oggiStr, bilancio_neg_settimane: 1 }).eq('name', squadra);
-    return { settimane: 1, cambiato: true };
-  }
-
-  const inizio = new Date(`${sq.bilancio_neg_dal}T00:00:00`);
-  const oggi = new Date(`${oggiStr}T00:00:00`);
-  const settimane = Math.floor((oggi - inizio) / (7 * 86400000)) + 1;
-  if (settimane !== sq.bilancio_neg_settimane) {
-    await supabase.from('squadre').update({ bilancio_neg_settimane: settimane }).eq('name', squadra);
-    return { settimane, cambiato: true };
-  }
-  return { settimane, cambiato: false };
+  const inizio = Date.parse(sq.bilancio_neg_iniziato_at || `${sq.bilancio_neg_dal}T00:00:00`);
+  if (!Number.isFinite(inizio)) return;
+  const settimane = Math.max(0, Math.floor((Date.now() - inizio) / (7 * 86400000))) + 1;
+  if (settimane === sq.bilancio_neg_settimane) return { settimane, cambiato: false };
+  const query = supabase.from('squadre').update({ bilancio_neg_settimane: settimane })
+    .eq('name', squadra).lt('bilancio', 0);
+  const { error } = await (sq.bilancio_neg_iniziato_at
+    ? query.eq('bilancio_neg_iniziato_at', sq.bilancio_neg_iniziato_at)
+    : query.eq('bilancio_neg_dal', sq.bilancio_neg_dal));
+  return { settimane, cambiato: !error };
 }
 
 // ─── FAIR SPENDING (art. 7.3) ─────────────────────────────────────────────────
@@ -7278,63 +7275,31 @@ export function getLabelBonus(tipo) { return _labelBonus(tipo); }
 
 // ─── PENALITÀ AUTOMATICHE MERCATO (art. 5.3) ─────────────────────────────────
 
-// Calcola stato notifica trattativa — usato sia per display che per applicare penalità.
-// Il countdown riparte da created_at/updated_at di ogni nuova offerta/controfferta.
+// Il server applica le penalità. Qui mostriamo lo stato e la prossima scadenza.
 export function calcolaStatoTrattativaMercato(trattativa) {
   const now = Date.now();
-  const base = new Date(trattativa.updated_at || trattativa.created_at).getTime();
-  const h = (now - base) / 3600000;
-  const quot = Number(trattativa.quot_giocatore || 0);
-
-  // Clausola attivabile: 2 rifiuti/controfferte OPPURE 48h passate
-  const nRifiuti = Number(trattativa.n_rifiuti || 0);
-  const clausolaAttivabile = nRifiuti >= 2 || h >= 48;
-
-  let urgenza, penaltaMln, messaggio;
-  if      (h < 24) { urgenza = 'ok';       penaltaMln = 0; messaggio = `Risposta entro ${_fmtH(24-h)}`; }
-  else if (h < 48) { urgenza = 'warn1';    penaltaMln = 1; messaggio = `⚠️ +1M scattato · ${_fmtH(48-h)} al prossimo`; }
-  else if (h < 72) { urgenza = 'warn3';    penaltaMln = 3; messaggio = `🔴 +3M scattato · ${_fmtH(72-h)} al prossimo`; }
-  else if (h < 96) { urgenza = 'warn5';    penaltaMln = 5; messaggio = `🚨 +5M scattato · ${_fmtH(96-h)} all'acquisto forzato`; }
-  else             { urgenza = 'scaduta';  penaltaMln = 5; messaggio = `💀 Scaduta — acquisto forzato ½Q attivo`; }
-
-  return { urgenza, penaltaMln, messaggio, clausolaAttivabile, orePassate: h, quot };
+  const base = Date.parse(trattativa.updated_at || trattativa.created_at);
+  const primaOfferta = Date.parse(trattativa.created_at || trattativa.updated_at);
+  const deadline = trattativa.deadline_risposta ? Date.parse(trattativa.deadline_risposta) : base + 86400000;
+  const h = (now - deadline) / 3600000 + 24;
+  const clausolaAttivabile = !trattativa.opzione_53_scade_at &&
+    (Number(trattativa.n_rifiuti || 0) >= 2 || now - primaOfferta >= 48 * 3600000);
+  const penaltaMln = trattativa.offerta_spontanea ? 0 : Number(trattativa.penalta_applicata || 0);
+  let urgenza = 'ok';
+  let messaggio = `Risposta entro ${_fmtH(24-h)}`;
+  if (trattativa.offerta_spontanea && h >= 24) messaggio = 'In attesa di risposta';
+  else if (h >= 96) { urgenza = 'scaduta'; messaggio = 'Termine di risposta trascorso'; }
+  else if (h >= 24) {
+    urgenza = h < 48 ? 'warn1' : h < 72 ? 'warn3' : 'warn5';
+    messaggio = `Multa registrata: ${penaltaMln}M · prossima scadenza tra ${_fmtH((Math.floor(h / 24) + 1) * 24 - h)}`;
+  }
+  return { urgenza, penaltaMln, messaggio, clausolaAttivabile, orePassate: h };
 }
 
 function _fmtH(h) {
-  if (h <= 0) return '0h';
-  const ore = Math.floor(h), min = Math.round((h - ore) * 60);
-  return ore > 0 ? `${ore}h${min > 0 ? ` ${min}m` : ''}` : `${min}m`;
-}
-
-// Applica penalità automatica per ritardo risposta.
-// Da chiamare da un polling nel client (es. ogni 5 min) sulle trattative in attesa.
-// Verifica che la penalità non sia già stata applicata per questo scatto.
-export async function applicaPenalitaRitardoAuto(trattativa) {
-  const stato = calcolaStatoTrattativaMercato(trattativa);
-  if (stato.penaltaMln <= 0) return null;
-
-  // Evita di applicare la stessa penalità due volte: controlla penalta_applicata
-  const giaPagata = Number(trattativa.penalta_applicata || 0);
-  if (giaPagata >= stato.penaltaMln) return null; // già applicata
-
-  const squadra = trattativa.a_squadra; // chi deve rispondere paga
-  const oggi = new Date().toISOString().slice(0, 10);
-
-  const { data: sq } = await supabase.from('squadre').select('bilancio').eq('name', squadra).single();
-  const bil = Number(sq?.bilancio || 0);
-  const importo = stato.penaltaMln - giaPagata; // paga solo la differenza
-  const nuovoBil = parseFloat((bil - importo).toFixed(2));
-
-  await supabase.from('squadre').update({ bilancio: nuovoBil }).eq('name', squadra);
-  await supabase.from('movimenti').insert({
-    squadra,
-    descrizione: `Penalità ritardo risposta (art. 5.3): ${importo}M — offerta per ${trattativa.giocatore}`,
-    uscita: importo,
-    data: oggi,
-  });
-  await supabase.from('trattative').update({ penalta_applicata: stato.penaltaMln }).eq('id', trattativa.id);
-
-  return { importo, nuovoBil, squadra };
+  const minuti = Math.max(0, Math.ceil(h * 60));
+  const ore = Math.floor(minuti / 60);
+  return ore ? `${ore}h ${minuti % 60}m` : `${minuti}m`;
 }
 
 // ─── AGGIORNAMENTO CONTRATTI 01/06 (art. 4.8) ────────────────────────────────
