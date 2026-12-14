@@ -932,7 +932,8 @@ export async function getContrattiInScadenza(squadra) {
   const { data, error } = await supabase.from('rosa').select('*')
     .eq('squadra', squadra)
     .eq('anni_contratto', 2)
-    .eq('in_vivaio', false);
+    .eq('in_vivaio', false)
+    .or('in_prestito.is.null,in_prestito.eq.false');
   if (error) throw error;
   return data || [];
 }
@@ -7413,22 +7414,28 @@ export async function aggiornaContrattiAnnuali() {
   return { aggiornati, svincolati };
 }
 
-// Esprime l'INTENZIONE di rinnovo biennale per un giocatore al 2° anno di
-// contratto (conferma o annulla) — non tocca anni_contratto né stipendio:
-// scrive solo il flag rinnovo_confermato. La transizione vera (anno 2→3 con
-// +20%, anno 1→2, e lo svincolo gratuito/non conteggiato di chi non ha
-// confermato) avviene solo dopo, con aggiornaContrattiAnnuali() dalla
-// Control Room il 01/06 — invariata, non toccata qui.
-// Utilizzabile solo nel mese di maggio (art. 4.8): fuori da maggio la scelta
-// non è ancora/più rilevante, quindi la scrittura viene rifiutata anche se
-// qualcuno bypassasse il controllo lato UI.
-export async function confermRinnovoBiennale(playerId, vuoiRinnovare = true) {
-  const now = new Date();
-  if (now.getMonth() !== 4) { // 4 = maggio (0-indexed)
-    throw new Error('La conferma/annullamento del rinnovo è disponibile solo nel mese di maggio.');
+const meseRinnovoRoma = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', month: 'numeric' });
+
+export function finestraRinnoviAperta(data = new Date()) {
+  return meseRinnovoRoma.format(data) === '5';
+}
+
+// La scelta resta un flag fino all'aggiornamento annuale dei contratti.
+export async function confermRinnovoBiennale(playerId, squadra, vuoiRinnovare) {
+  if (!finestraRinnoviAperta()) {
+    throw new Error('Puoi confermare o annullare il rinnovo dal 1° al 31 maggio (ora italiana).');
   }
-  const { error } = await supabase.from('rosa').update({ rinnovo_confermato: vuoiRinnovare }).eq('id', playerId);
+  const { data, error } = await supabase.from('rosa')
+    .update({ rinnovo_confermato: vuoiRinnovare })
+    .eq('id', playerId)
+    .eq('squadra', squadra)
+    .eq('anni_contratto', 2)
+    .eq('in_vivaio', false)
+    .or('in_prestito.is.null,in_prestito.eq.false')
+    .select('id')
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error('Il giocatore non risulta più idoneo al rinnovo in questa rosa. Ricarica la pagina.');
 }
 
 // ─── PREMI INDIVIDUALI (art. 12.4-12.5) ──────────────────────────────────────
