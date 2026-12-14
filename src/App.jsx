@@ -4027,6 +4027,9 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                   </div>
                   <SceltaRinnovoBiennale key={popup.player.id} player={popup.player} squadra={teamName}
                     disabilitato={saving} mostraFinestraChiusa onChange={aggiornaSceltaPopup} />
+                  <p style={{ fontSize:11, color:"#aaa", marginTop:6 }}>
+                    Senza conferma entro il 31 maggio, il contratto scade e il giocatore viene svincolato il 1° giugno.
+                  </p>
                 </div>
               )}
               {/* ── Vivaio (solo ROSA → VIVAIO: il caso VIVAIO → ROSA è gestito
@@ -5484,7 +5487,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
         <p style={{ fontSize: 11, color: "#aaa", marginBottom: 12 }}>
           {!finestraRinnoviAperta() && "Finestra chiusa. "}
           Dal 1° al 31 maggio (ora italiana) puoi scegliere quali contratti al 2º anno rinnovare.
-          Le scelte diventano effettive con l’aggiornamento annuale del 1° giugno.
+          I giocatori senza conferma entro la scadenza saranno svincolati con l’aggiornamento annuale del 1° giugno.
         </p>
         {contrattiScadenza.length === 0 && (
           <p style={{ fontSize: 11, color: "#aaa" }}>Nessun contratto da rinnovare in questa rosa.</p>
