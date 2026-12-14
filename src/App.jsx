@@ -301,7 +301,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   getCommenti, insertCommento, updateCommento, deleteCommento, subscribeCommenti,
   calcolaStatoTrattativaMercato, getDestinatarioTrattativa, rispondiTrattativaMercato,
   // Contratti
-  aggiornaContrattiAnnuali, confermRinnovoBiennale,
+  aggiornaContrattiAnnuali, confermRinnovoBiennale, finestraRinnoviAperta,
   // Admin Control Room
   getStadioInvestimenti, setStadioUpgrade, applicaEntrateStadioTutte,
   applicaTassaATutti, annullaTassaATutti, ripulisciAnomalieTasse, ripulisciStoricoTassePrimaDi, applicaStipendioATutti, annullaStipendiATutti, annullaEntrateStadioATutti, getModalitaTassazione, setModalitaTassazione, getControlRoomStatus, aggiornaBudgetExtraSquadra,
@@ -3280,7 +3280,7 @@ function checkRosaCompliance(players, { derogaU21 = false } = {}) {
 }
 
 /* ─── PRESIDENTE PAGE ───────────────────────────────────────────────────────── */
-function RosaVivaiTab({ team, isAdmin, mySquadra }) {
+function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
   const teamName = team.name;
   const navigate = useNavigate();
   const location = useLocation();
@@ -3448,15 +3448,11 @@ ${pe>0?`⚠️ Penale extra +${pe}M
     finally{setSaving(false);}
   }
 
-  async function handleRinnovo(player) {
-    const isU21=player.anni>0&&player.anni<=21, perc=isU21?0:20;
-    const ns=parseFloat((Number(player.stip)*(1+perc/100)).toFixed(2));
-    if(!window.confirm(`Rinnovare contratto di ${player.nome}?
-${isU21?'U21 — nessun aumento':`+20% → ${ns}M`}
-Passa all'anno 3.`))return;
-    setSaving(true);
-    try { await supabase.from('rosa').update({rinnovo_confermato:true,anni_contratto:(player.anni_contratto||0)+1,stip:ns}).eq('id',player.id); await loadAll(); setPopup(null); }
-    catch(e){alert(e.message);} finally{setSaving(false);}
+  async function aggiornaSceltaPopup(id, confermato) {
+    setPopup(current => current?.player.id === id
+      ? { ...current, player: { ...current.player, rinnovo_confermato: confermato } }
+      : current);
+    await Promise.all([loadAll(), onRefresh()]);
   }
 
   async function handleSalvaCedibile(player) {
@@ -4023,16 +4019,14 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                 style={{ padding:"9px",borderRadius:9,border:"none",background:saving?"#5a1414":canConf?"#ef4444":"#333",color:canConf?"#fff":"#555",fontSize:12,fontWeight:700,cursor:saving?"wait":canConf?"pointer":"not-allowed" }}>
                 {saving?"⏳ Attendere...":"✂️ Svincola "+popup.player.nome}
               </button>
-              {(popup.player.anni_contratto||0)===2&&(
-                <div style={{ borderTop:"1px solid #ffffff10",paddingTop:10 }}>
-                  <div style={{ fontSize:9,color:"#666",marginBottom:5 }}>RINNOVO CONTRATTO (anno 2→3)</div>
-                  <div style={{ fontSize:11,color:"#aaa",marginBottom:6 }}>
-                    {popup.player.anni<=21?"U21 — nessun aumento":`+20% → ${parseFloat((calcolaStipCorretto(Number(popup.player.quot||0),Number(popup.player.anni_contratto||0),Number(popup.player.anni||0))*1.2).toFixed(2))}M`}
+              {canEdit && Number(popup.player.anni_contratto) === 2 && !popup.player.in_prestito && (
+                <div style={{ borderTop:"1px solid #ffffff10", paddingTop:10 }}>
+                  <div style={{ fontSize:10, color:"#aaa", marginBottom:6 }}>Rinnovo biennale</div>
+                  <div style={{ fontSize:11, color:"#aaa", marginBottom:6 }}>
+                    Stipendio all’anno 3 · {calcolaStipCorretto(popup.player.quot, 3, popup.player.anni).toFixed(2)}M
                   </div>
-                  <button onClick={()=>handleRinnovo(popup.player)} disabled={saving}
-                    style={{ width:"100%",padding:"8px",borderRadius:8,border:"none",background:saving?"#0d6b4c":"#10b98122",color:"#10b981",fontSize:12,fontWeight:700,cursor:saving?"wait":"pointer" }}>
-                    {saving ? "⏳ Attendere..." : "✓ Rinnova contratto"}
-                  </button>
+                  <SceltaRinnovoBiennale key={popup.player.id} player={popup.player} squadra={teamName}
+                    disabilitato={saving} mostraFinestraChiusa onChange={aggiornaSceltaPopup} />
                 </div>
               )}
               {/* ── Vivaio (solo ROSA → VIVAIO: il caso VIVAIO → ROSA è gestito
@@ -4477,61 +4471,56 @@ function ClausoleTab({ team, isAdmin }) {
   );
 }
 
-function ContrattoRinnovoRow({ p, team, isAdmin, mySquadra, onToggle }) {
-  const [confermando, setConfermando] = useState(false);
-  const isU21 = p.anni > 0 && p.anni <= 21;
-  const percAumento = isU21 ? 0 : 20;
-  const nuovoStip = parseFloat((Number(p.stip) * (1 + percAumento / 100)).toFixed(2));
+function SceltaRinnovoBiennale({ player, squadra, disabilitato = false, mostraFinestraChiusa = false, onChange }) {
+  const [salvando, setSalvando] = useState(false);
+  const confermato = Boolean(player.rinnovo_confermato);
+  const aperta = finestraRinnoviAperta();
 
-  // Salva solo l'INTENZIONE (rinnovo_confermato) — non cambia anni_contratto
-  // né stipendio qui: la transizione vera avviene con "Aggiorna contratti
-  // annuali" in Control Room (invariata). confermRinnovoBiennale rifiuta la
-  // scrittura fuori da maggio, quindi il vincolo temporale vale anche se
-  // qualcuno bypassasse questa UI.
-  async function toggle(nuovoValore) {
-    setConfermando(true);
+  async function salvaScelta() {
+    if (salvando || disabilitato || !finestraRinnoviAperta()) return;
+    if (confermato && !window.confirm(`Annullare la conferma di rinnovo per ${player.nome}?`)) return;
+    setSalvando(true);
     try {
-      await confermRinnovoBiennale(p.id, nuovoValore);
-      onToggle(p.id, nuovoValore);
-    } catch(e) { alert(e.message); }
-    finally { setConfermando(false); }
+      await confermRinnovoBiennale(player.id, squadra, !confermato);
+      cacheInvalidate('rosa_' + squadra);
+      cacheInvalidate('contratti_' + squadra);
+      await onChange(player.id, !confermato);
+    } catch (error) {
+      alert(error.message);
+    } finally { setSalvando(false); }
   }
 
   return (
-    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #ffffff08", flexWrap: "wrap", gap: 8 }}>
+    <div style={{ display:"flex", gap:6, alignItems:"center", flexWrap:"wrap" }}>
+      {confermato && <span style={{ fontSize:10, color:"#10b981", fontWeight:700 }}>✓ Scelta confermata</span>}
+      {aperta ? (
+        <button type="button" disabled={salvando || disabilitato} onClick={salvaScelta}
+          style={{ padding:"5px 10px", borderRadius:7, border:"none", background:confermato?"#ef444418":"#10b98122",
+            color:confermato?"#f87171":"#10b981", fontSize:11, fontWeight:700, cursor:salvando?"wait":"pointer" }}>
+          {salvando ? "Salvataggio…" : confermato ? "Annulla conferma" : "Conferma rinnovo"}
+        </button>
+      ) : mostraFinestraChiusa && (
+        <span style={{ fontSize:11, color:"#aaa" }}>Finestra chiusa · 1–31 maggio (ora italiana)</span>
+      )}
+    </div>
+  );
+}
+
+function ContrattoRinnovoRow({ p, team, isAdmin, mySquadra, onToggle }) {
+  const isU21 = p.anni > 0 && p.anni <= 21;
+  const nuovoStip = calcolaStipCorretto(p.quot, 3, p.anni);
+
+  return (
+    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"8px 0", borderBottom:"1px solid #ffffff08", flexWrap:"wrap", gap:8 }}>
       <div>
-        <div style={{ fontSize: 12, color: "#e0e0e0", fontWeight: 600 }}>
-          {p.nome}
-          {isU21 && <span style={{ fontSize: 9, color: "#10b981", marginLeft: 6, background: "#10b98118", border: "1px solid #10b98130", borderRadius: 4, padding: "1px 5px" }}>U21</span>}
-        </div>
-        <div style={{ fontSize: 10, color: "#888" }}>
-          Anno 2 → 3 · {isU21 ? "U21 — nessun aumento stipendio" : `+20% → ${nuovoStip}M`}
+        <div style={{ fontSize:12, color:"#e0e0e0", fontWeight:600 }}>{p.nome}</div>
+        <div style={{ fontSize:10, color:"#aaa" }}>
+          Anno 2 → 3 · {isU21 ? "U21 · nessun aumento" : `Stipendio all’anno 3: ${nuovoStip.toFixed(2)}M`}
         </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <div style={{ textAlign: "right" }}>
-          <div style={{ fontSize: 12, color: "#aaa" }}>{Number(p.stip).toFixed(2)}M</div>
-          {!isU21 && <div style={{ fontSize: 11, fontWeight: 700, color: "#f97316" }}>→ {nuovoStip}M</div>}
-        </div>
-        {(isAdmin || team.name === mySquadra) && (
-          p.rinnovo_confermato
-            ? <div style={{ display:"flex", alignItems:"center", gap:6 }}>
-                <span style={{ fontSize: 10, color: "#10b981", fontWeight: 700 }}>✓ Rinnovato</span>
-                <button
-                  disabled={confermando}
-                  onClick={() => { if (window.confirm(`Annullare la conferma di rinnovo per ${p.nome}?`)) toggle(false); }}
-                  style={{ padding: "3px 8px", borderRadius: 6, border: "1px solid #ef444430", background: "#ef444410", color: "#ef4444", fontSize: 9, fontWeight: 700, cursor: "pointer" }}>
-                  {confermando ? "…" : "✕ Annulla"}
-                </button>
-              </div>
-            : <button
-                disabled={confermando}
-                onClick={() => toggle(true)}
-                style={{ padding: "4px 10px", borderRadius: 7, border: "none", background: "#10b98122", color: "#10b981", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                {confermando ? "…" : "✓ Rinnova (+20%)"}
-              </button>
-        )}
-      </div>
+      {(isAdmin || team.name === mySquadra) && (
+        <SceltaRinnovoBiennale player={p} squadra={team.name} onChange={onToggle} />
+      )}
     </div>
   );
 }
@@ -5026,10 +5015,9 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
   const [contrattiScadenza, setContrattiScadenza] = useState(contrattiScadenzaProp || []);
   useEffect(() => { setContrattiScadenza(contrattiScadenzaProp || []); }, [contrattiScadenzaProp]);
 
-  function handleToggleRinnovo(id, valore) {
+  async function handleToggleRinnovo(id, valore) {
     setContrattiScadenza(prev => prev.map(p => p.id === id ? { ...p, rinnovo_confermato: valore } : p));
-    cacheInvalidate('contratti_' + team.name);
-    if (onRefresh) onRefresh();
+    await onRefresh?.();
   }
 
   const [euroInput, setEuroInput] = useState("");
@@ -5481,42 +5469,36 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
         )}
       </div>
 
-      {/* ── 6. CONTRATTI IN SCADENZA (fine 2° anno — rinnovo biennale) ──
-          La scelta (conferma/non conferma) è un'indicazione di volontà, non
-          un'azione automatica: viene solo salvata (rinnovo_confermato) e resa
-          effettiva più tardi da "Aggiorna contratti annuali" in Control Room
-          (invariato). Disponibile da esprimere solo nel mese di maggio — la
-          stessa finestra è applicata anche lato server in
-          confermRinnovoBiennale, così non è aggirabile dalla sola UI. */}
-      {contrattiScadenza.length > 0 && new Date().getMonth() === 4 && (
-        <div style={{ background: "#f59e0b08", border: "1.5px solid #f59e0b25", borderRadius: 14, padding: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4, flexWrap: "wrap", gap: 8 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#f59e0b", letterSpacing: "0.08em" }}>📋 RINNOVO BIENNALE — CONFERMA ENTRO 31/05</div>
-            <div style={{ display: "flex", gap: 4 }}>
-              {[["ruolo","Ruolo"],["nome","Nome"],["quot","Q"]].map(([v,l]) => (
-                <button key={v} onClick={() => setContrattiSort(v)}
-                  style={{ padding: "3px 8px", borderRadius: 6, border: `1px solid ${contrattiSort===v?"#f59e0b60":"#ffffff15"}`, background: contrattiSort===v?"#f59e0b18":"transparent", color: contrattiSort===v?"#f59e0b":"#555", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                  {l}
-                </button>
-              ))}
-            </div>
+      <div style={{ background: "#f59e0b08", border: "1.5px solid #f59e0b25", borderRadius: 14, padding: 16 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4, flexWrap: "wrap", gap: 8 }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#f59e0b", letterSpacing: "0.08em" }}>📋 RINNOVI BIENNALI</div>
+          <div style={{ display: "flex", gap: 4 }}>
+            {[["ruolo","Ruolo"],["nome","Nome"],["quot","Q"]].map(([v,l]) => (
+              <button key={v} onClick={() => setContrattiSort(v)}
+                style={{ padding: "3px 8px", borderRadius: 6, border: `1px solid ${contrattiSort===v?"#f59e0b60":"#ffffff15"}`, background: contrattiSort===v?"#f59e0b18":"transparent", color: contrattiSort===v?"#f59e0b":"#555", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
+                {l}
+              </button>
+            ))}
           </div>
-          <div style={{ fontSize: 10, color: "#666", marginBottom: 12 }}>
-            Questi giocatori sono al <b style={{ color: "#aaa" }}>2° anno di contratto</b>. Devi decidere entro il 31/05 (art. 4.8):<br/>
-            • <b style={{ color: "#10b981" }}>Conferma rinnovo</b> → il giocatore resta in rosa, stipendio +20%<br/>
-            • <b style={{ color: "#ef4444" }}>Non confermare</b> → il giocatore viene svincolato automaticamente il 01/06
-          </div>
-          {[...contrattiScadenza].sort((a, b) => {
-            if (contrattiSort === "nome") return (a.nome||"").localeCompare(b.nome||"");
-            if (contrattiSort === "quot") return (b.quot||0) - (a.quot||0);
-            // ruolo: sort by role category order
-            const roleOrder = (r) => { const f=(r||"").split(";")[0].trim(); if(f==="Por")return 0; if(["Dc","Dd","Ds","B"].includes(f))return 1; if(["E","M","C"].includes(f))return 2; if(["T","W"].includes(f))return 3; return 4; };
-            return roleOrder(a.ruolo) - roleOrder(b.ruolo) || (a.nome||"").localeCompare(b.nome||"");
-          }).map(p => (
-            <ContrattoRinnovoRow key={p.id} p={p} team={team} isAdmin={isAdmin} mySquadra={mySquadra} onToggle={handleToggleRinnovo} />
-          ))}
         </div>
-      )}
+        <p style={{ fontSize: 11, color: "#aaa", marginBottom: 12 }}>
+          {!finestraRinnoviAperta() && "Finestra chiusa. "}
+          Dal 1° al 31 maggio (ora italiana) puoi scegliere quali contratti al 2º anno rinnovare.
+          Le scelte diventano effettive con l’aggiornamento annuale del 1° giugno.
+        </p>
+        {contrattiScadenza.length === 0 && (
+          <p style={{ fontSize: 11, color: "#aaa" }}>Nessun contratto da rinnovare in questa rosa.</p>
+        )}
+        {[...contrattiScadenza].sort((a, b) => {
+          if (contrattiSort === "nome") return (a.nome||"").localeCompare(b.nome||"");
+          if (contrattiSort === "quot") return (b.quot||0) - (a.quot||0);
+          // ruolo: sort by role category order
+          const roleOrder = (r) => { const f=(r||"").split(";")[0].trim(); if(f==="Por")return 0; if(["Dc","Dd","Ds","B"].includes(f))return 1; if(["E","M","C"].includes(f))return 2; if(["T","W"].includes(f))return 3; return 4; };
+          return roleOrder(a.ruolo) - roleOrder(b.ruolo) || (a.nome||"").localeCompare(b.nome||"");
+        }).map(p => (
+          <ContrattoRinnovoRow key={p.id} p={p} team={team} isAdmin={isAdmin} mySquadra={mySquadra} onToggle={handleToggleRinnovo} />
+        ))}
+      </div>
 
       {/* ── 7. AGGIORNAMENTO STIPENDI 01/01 (art. 4.5) ── */}
       <AggiornamentoStipendiSection team={team} rosaPlayers={rosaPlayers} isAdmin={isAdmin} onRefresh={onRefresh} />
@@ -7617,7 +7599,7 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
           <div style={{ background: "#ffffff06", border: "1.5px solid #ffffff12", borderRadius: 16, padding: 18 }}>
 
             {tab === "rosa" && (
-              <RosaVivaiTab team={team} isAdmin={isAdmin} mySquadra={mySquadra} />
+              <RosaVivaiTab team={team} isAdmin={isAdmin} mySquadra={mySquadra} onRefresh={refreshTeam} />
             )}
 
             {tab === "finanze" && (
