@@ -5896,14 +5896,18 @@ export async function calcolaTop5Aggiornamenti(squadra, stagione = getStagioneQu
     .eq('in_vivaio', false);
   if (erroreRosa && throwOnError) throw erroreRosa;
 
-  if (!rosa?.length) return { rialzi: [], ribassi: [], rialziInSospeso: [], ribassiInSospeso: [], postiRialziLiberi: 0, postiRibassiLiberi: 0 };
+  if (!rosa?.length) return calcolaGraduatorieStipendi([]);
 
   // Chi ha già una decisione registrata questa stagione non va riproposto.
   const { data: decisi, error: erroreDecisioni } = await supabase.from('decisioni_top5')
     .select('giocatore_id, tipo').eq('squadra', squadra).eq('stagione', stagione);
   if (erroreDecisioni && throwOnError) throw erroreDecisioni;
+  return calcolaGraduatorieStipendi(rosa, decisi || []);
+}
+
+export function calcolaGraduatorieStipendi(rosa, decisioni = []) {
   const idDecisi = { rialzo: new Set(), ribasso: new Set() };
-  for (const d of (decisi || [])) idDecisi[d.tipo]?.add(String(d.giocatore_id));
+  for (const d of decisioni) idDecisi[d.tipo]?.add(String(d.giocatore_id));
 
   const conDelta = rosa
     .filter(p => p.quot_reale != null && Number(p.quot_reale) !== Number(p.quot))
