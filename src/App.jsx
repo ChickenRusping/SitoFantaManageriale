@@ -4528,26 +4528,28 @@ function ContrattoRinnovoRow({ p, team, isAdmin, mySquadra, onToggle }) {
 
 /* ─── FINANZE TAB ────────────────────────────────────────────────────────────── */
 /* ─── AGGIORNAMENTO STIPENDI 01/01 ───────────────────────────────────────────── */
-function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, importo }) {
+function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, importo, scelti, postiLiberi, onScelta }) {
   return (
     <div className="table-scroll">
       <table style={{ width:"100%", fontSize:12, textAlign:"left" }}>
         <thead style={{ color:"#aaa" }}>
           <tr>
-            {["Giocatore", "Quotazione", "Stipendio", "Variazione"].map(label => (
+            {["Giocatore", "Scelta simulata", "Quotazione", "Stipendio", "Variazione"].map(label => (
               <th key={label} scope="col" style={{ padding:"6px 8px" }}>{label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {[...giocatori, ...inSospeso].map((p, index) => {
+            const aPariMerito = index >= giocatori.length;
             const consentito = !ribasso || p.ribassoConsentito;
-            const attuale = Number(p.stip || 0);
+            const attuale = calcolaStipCorretto(p.quot, p.anni_contratto, p.anni);
+            const selezionato = scelti.has(p.id);
             return (
               <tr key={p.id} style={{ borderTop:"1px solid #ffffff12" }}>
                 <th scope="row" style={{ padding:"7px 8px" }}>
                   {p.nome} <span style={{ fontSize:10, color:"#aaa" }}>{p.anni} anni</span>
-                  {index >= giocatori.length && <span style={{ fontSize:10, color:"#f59e0b", display:"block" }}>A pari merito</span>}
+                  {aPariMerito && <span style={{ fontSize:10, color:"#f59e0b", display:"block" }}>A pari merito</span>}
                   {ribasso && consentito && p.obbligoCessione && (
                     <span style={{ fontSize:10, color:"#f59e0b", display:"block" }}>Da cedere o svincolare {TERMINE_CESSIONE_RIBASSO}</span>
                   )}
@@ -4555,6 +4557,22 @@ function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, im
                     <span style={{ fontSize:10, color:"#aaa", display:"block" }}>Nessun obbligo successivo</span>
                   )}
                 </th>
+                <td style={{ padding:"7px 8px", whiteSpace:"nowrap" }}>
+                  {consentito && (ribasso || aPariMerito) && (
+                    <label style={{ display:"inline-flex", alignItems:"center", gap:6 }}>
+                      <input
+                        type="checkbox"
+                        aria-label={`Simula ${ribasso ? "il ribasso" : "il rialzo"} per ${p.nome}`}
+                        checked={selezionato}
+                        disabled={aPariMerito && postiLiberi === 0 && !selezionato}
+                        onChange={event => onScelta(p.id, event.target.checked)}
+                        style={{ accentColor:ribasso ? "#10b981" : "#f59e0b" }}
+                      />
+                      {ribasso ? "Riduci" : "Includi"}
+                    </label>
+                  )}
+                  {!ribasso && !aPariMerito && <span style={{ color:"#aaa" }}>Incluso</span>}
+                </td>
                 <td style={{ padding:"7px 8px", whiteSpace:"nowrap" }}>{p.quot} → {p.quot_reale}</td>
                 <td style={{ padding:"7px 8px", whiteSpace:"nowrap" }}>
                   {formato.format(attuale)}{consentito && ` → ${formato.format(p.stipNuovo)}`} M
@@ -4571,46 +4589,97 @@ function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, im
   );
 }
 
-function SimulazioneStipendiGennaio({ rosaPlayers }) {
+function SimulazioneStipendiGennaio({ rosaPlayers, totaleStipendi }) {
+  const [scelte, setScelte] = useState({ rialzi:[], ribassi:[] });
   const { rialzi, rialziInSospeso, postiRialziLiberi, ribassi, ribassiInSospeso, postiRibassiLiberi } =
     calcolaGraduatorieStipendi(rosaPlayers);
-  const variazione = p => Math.round((p.stipNuovo - Number(p.stip || 0)) * 100);
+
+  const rialziScelti = rialziInSospeso.filter(p => scelte.rialzi.includes(p.id)).slice(0, postiRialziLiberi);
+  const postiRialziResidui = postiRialziLiberi - rialziScelti.length;
+  const idsRialziScelti = new Set(rialziScelti.map(p => p.id));
+  const ribassiScelti = ribassi.filter(p => p.ribassoConsentito && scelte.ribassi.includes(p.id));
+  const ribassiPariScelti = ribassiInSospeso
+    .filter(p => p.ribassoConsentito && scelte.ribassi.includes(p.id)).slice(0, postiRibassiLiberi);
+  const postiRibassiResidui = postiRibassiLiberi - ribassiPariScelti.length;
+  const idsRibassiScelti = new Set([...ribassiScelti, ...ribassiPariScelti].map(p => p.id));
+
+  function cambiaScelta(tipo, id, attiva) {
+    setScelte(precedenti => {
+      const ids = precedenti[tipo].filter(scelto => scelto !== id);
+      return { ...precedenti, [tipo]: attiva ? [...ids, id] : ids };
+    });
+  }
+
+  const variazione = p => Math.round((p.stipNuovo - calcolaStipCorretto(p.quot, p.anni_contratto, p.anni)) * 100);
   const somma = valori => valori.reduce((total, valore) => total + valore, 0);
-  const costoRialzi = somma(rialzi.map(variazione));
-  const costiInSospeso = rialziInSospeso.map(variazione).sort((a, b) => a - b);
-  const minimo = costoRialzi + somma(costiInSospeso.slice(0, postiRialziLiberi));
-  const massimo = costoRialzi + somma(costiInSospeso.slice(costiInSospeso.length - postiRialziLiberi));
+  const costoRialziScelti = somma([...rialzi, ...rialziScelti].map(variazione));
+  const costiResidui = rialziInSospeso.filter(p => !idsRialziScelti.has(p.id)).map(variazione).sort((a, b) => a - b);
+  const rialzoMinimo = costoRialziScelti + somma(costiResidui.slice(0, postiRialziResidui));
+  const rialzoMassimo = costoRialziScelti + somma(costiResidui.slice(costiResidui.length - postiRialziResidui));
+  const risparmioScelte = 0 - somma([...ribassiScelti, ...ribassiPariScelti].map(variazione));
   const risparmio = p => p.ribassoConsentito ? Math.max(0, -variazione(p)) : 0;
   const risparmioMassimo = somma(ribassi.map(risparmio)) +
     somma(ribassiInSospeso.map(risparmio).sort((a, b) => b - a).slice(0, postiRibassiLiberi));
+  const nettoMinimo = rialzoMinimo - risparmioScelte;
+  const nettoMassimo = rialzoMassimo - risparmioScelte;
+  const attuale = Math.round(totaleStipendi * 100);
+  const mensileAttuale = Math.round(attuale / 12);
+  const totaleMinimo = attuale + nettoMinimo;
+  const totaleMassimo = attuale + nettoMassimo;
+  const mensileMinimo = Math.round(totaleMinimo / 12);
+  const mensileMassimo = Math.round(totaleMassimo / 12);
 
   const decimali = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
   const formato = new Intl.NumberFormat('it-IT', decimali);
   const conSegno = new Intl.NumberFormat('it-IT', { ...decimali, signDisplay: 'exceptZero' });
+  const costo = centesimi => `${formato.format(centesimi / 100)} M`;
   const importo = centesimi => `${conSegno.format(centesimi / 100)} M`;
-  const intervallo = (min, max) => min === max ? importo(min) : `da ${importo(min)} a ${importo(max)}`;
+  const intervallo = (min, max, formatta) => min === max ? formatta(min) : `da ${formatta(min)} a ${formatta(max)}`;
 
   return (
     <section aria-label="Simulazione stipendi di gennaio" style={{ background:"#f59e0b08", border:"1.5px solid #f59e0b25", borderRadius:14, padding:16 }}>
       <h2 style={{ fontSize:13, color:"#f59e0b", marginBottom:6 }}>Simulazione stipendi del 1° gennaio</h2>
       <p style={{ fontSize:11, color:"#aaa", marginBottom:12 }}>
-        Stima di dicembre sulle quotazioni attuali. L’aggiornamento parte il 1° gennaio alle 08:00, dopo gli stipendi di dicembre e l’accredito dello stadio.
+        Prova le scelte sulle quotazioni attuali. Le selezioni valgono solo in questa schermata.
+        L’aggiornamento ufficiale parte il 1° gennaio alle 08:00, dopo gli stipendi di dicembre e l’accredito dello stadio.
       </p>
+      <div style={{ background:"#ffffff06", borderRadius:10, padding:"10px 12px", marginBottom:16 }}>
+        <div aria-live="polite" aria-atomic="true">
+          <h3 style={{ fontSize:12, marginBottom:6 }}>Monte stipendi simulato · rosa e staff</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(160px, 1fr))", gap:10, fontSize:12 }}>
+            <div>
+              <span style={{ color:"#aaa" }}>Annuale </span>
+              <b style={{ color:"#f59e0b" }}>{intervallo(totaleMinimo, totaleMassimo, costo)}</b>
+              <div style={{ color:"#aaa", fontSize:11 }}>Oggi {costo(attuale)} · netto {intervallo(nettoMinimo, nettoMassimo, importo)}</div>
+            </div>
+            <div>
+              <span style={{ color:"#aaa" }}>Rata mensile </span>
+              <b style={{ color:"#f59e0b" }}>{intervallo(mensileMinimo, mensileMassimo, costo)}</b>
+              <div style={{ color:"#aaa", fontSize:11 }}>Oggi {costo(mensileAttuale)} · netto {intervallo(mensileMinimo - mensileAttuale, mensileMassimo - mensileAttuale, importo)}</div>
+            </div>
+          </div>
+        </div>
+        {postiRialziResidui > 0 && (
+          <p style={{ color:"#aaa", fontSize:11, marginTop:8 }}>Restano {postiRialziResidui} {postiRialziResidui === 1 ? "rialzo obbligatorio da scegliere" : "rialzi obbligatori da scegliere"} tra i giocatori a pari merito.</p>
+        )}
+        {(scelte.rialzi.length > 0 || scelte.ribassi.length > 0) && (
+          <button type="button" onClick={() => setScelte({ rialzi:[], ribassi:[] })}
+            style={{ background:"#ffffff08", border:"1px solid #ffffff25", color:"#ddd", borderRadius:6, padding:"5px 8px", fontSize:11, marginTop:8, cursor:"pointer" }}>
+            Azzera prove
+          </button>
+        )}
+      </div>
       <h3 style={{ fontSize:12, color:"#f59e0b", marginBottom:6 }}>Rialzi obbligatori</h3>
       {rialzi.length + rialziInSospeso.length === 0 ? (
         <p style={{ fontSize:11, color:"#aaa" }}>Nessun rialzo previsto con le quotazioni attuali.</p>
       ) : (
         <>
-          <div style={{ display:"flex", gap:14, flexWrap:"wrap", fontSize:12, marginBottom:8 }}>
-            <span>Variazione annua <b style={{ color:"#f59e0b" }}>{intervallo(minimo, massimo)}</b></span>
-            <span>Variazione mensile <b style={{ color:"#f59e0b" }}>{intervallo(Math.round(minimo / 12), Math.round(massimo / 12))}</b></span>
-          </div>
-          <TabellaSimulazioneStipendi giocatori={rialzi} inSospeso={rialziInSospeso} formato={formato} importo={importo} />
-          {rialziInSospeso.length > 0 && (
-            <p style={{ fontSize:11, color:"#aaa", marginTop:8 }}>
-              {rialziInSospeso.length} giocatori a pari merito per {postiRialziLiberi} {postiRialziLiberi === 1 ? "posto" : "posti"}. La scelta spetta al presidente.
-            </p>
-          )}
+          <p style={{ fontSize:11, color:"#aaa", marginBottom:8 }}>
+            Rialzi annui · <b style={{ color:"#f59e0b" }}>{intervallo(rialzoMinimo, rialzoMassimo, importo)}</b>
+            {postiRialziLiberi > 0 && ` · Rialzi a pari merito selezionati ${rialziScelti.length}/${postiRialziLiberi}`}
+          </p>
+          <TabellaSimulazioneStipendi giocatori={rialzi} inSospeso={rialziInSospeso} formato={formato} importo={importo}
+            scelti={idsRialziScelti} postiLiberi={postiRialziResidui} onScelta={(id, attiva) => cambiaScelta('rialzi', id, attiva)} />
         </>
       )}
       <h3 style={{ fontSize:12, color:"#10b981", margin:"16px 0 6px" }}>Ribassi facoltativi · entro il 5 gennaio alle 20:00</h3>
@@ -4618,15 +4687,12 @@ function SimulazioneStipendiGennaio({ rosaPlayers }) {
         <p style={{ fontSize:11, color:"#aaa" }}>Nessun ribasso previsto con le quotazioni attuali.</p>
       ) : (
         <>
-          <p style={{ fontSize:12, marginBottom:8 }}>
-            <b style={{ color:"#10b981" }}>Risparmio annuo fino a {formato.format(risparmioMassimo / 100)} M</b>
+          <p style={{ fontSize:11, color:"#aaa", marginBottom:8 }}>
+            Risparmio annuo selezionato · <b style={{ color:"#10b981" }}>{costo(risparmioScelte)}</b> · fino a {costo(risparmioMassimo)}
+            {postiRibassiLiberi > 0 && ` · Ribassi a pari merito selezionati ${ribassiPariScelti.length}/${postiRibassiLiberi}`}
           </p>
-          <TabellaSimulazioneStipendi giocatori={ribassi} inSospeso={ribassiInSospeso} ribasso formato={formato} importo={importo} />
-          {ribassiInSospeso.length > 0 && (
-            <p style={{ fontSize:11, color:"#aaa", marginTop:8 }}>
-              {ribassiInSospeso.length} giocatori a pari merito per {postiRibassiLiberi} {postiRibassiLiberi === 1 ? "posto" : "posti"}. La scelta spetta al presidente.
-            </p>
-          )}
+          <TabellaSimulazioneStipendi giocatori={ribassi} inSospeso={ribassiInSospeso} ribasso formato={formato} importo={importo}
+            scelti={idsRibassiScelti} postiLiberi={postiRibassiResidui} onScelta={(id, attiva) => cambiaScelta('ribassi', id, attiva)} />
         </>
       )}
     </section>
@@ -5625,7 +5691,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 
       {/* ── 7. AGGIORNAMENTO STIPENDI 01/01 (art. 4.5) ── */}
       {finestraSimulazioneStipendi() ? (
-        <SimulazioneStipendiGennaio rosaPlayers={rosaPlayers} />
+        <SimulazioneStipendiGennaio key={team.name} rosaPlayers={rosaPlayers} totaleStipendi={salaryCapUsato} />
       ) : (
         <AggiornamentoStipendiSection team={team} rosaPlayers={rosaPlayers} isAdmin={isAdmin} mySquadra={mySquadra} onRefresh={onRefresh} />
       )}
