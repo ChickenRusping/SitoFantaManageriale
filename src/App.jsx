@@ -35,13 +35,12 @@ const DEADLINE_DEFS = [
   { label: "Chiusura mercato estivo",             month: 9,  day: 15, section: "Mercato", type: "annual",  note: "Ore 24:00" },
   { label: "Apertura mercato invernale",          month: 1,  day: 1,  section: "Mercato", type: "annual",  note: "Ore 09:00" },
   { label: "Chiusura mercato invernale",          month: 2,  day: 15, section: "Mercato", type: "annual",  note: "Ore 24:00" },
-  { label: "Quota iscrizione campionato (30M)",   month: 7,  day: 31, section: "Quote",   type: "annual",  note: "Detratta automaticamente — entro le 24:00" },
+  { label: "Quota iscrizione campionato (30M)",   month: 7,  day: 31, section: "Quote",   type: "annual",  note: "Applicata dagli admin dalla Control Room" },
   { label: "Decisione investimento extra (0–10€)",month: 8,  day: 14, section: "Quote",   type: "annual",  note: "Entro le 23:59" },
   { label: "Pagamento quota (30€) al tesoriere",  month: 8,  day: 31, section: "Quote",   type: "annual",  note: "Entro le 24:00" },
-  { label: "Inizio finestra ritiro budget extra",  month: 1,  day: 5,  section: "Quote",   type: "annual",  note: "Costo: 2× i milioni ottenuti — entro le 24:00" },
   { label: "Pagamento costo vivaio (4M)",          month: 8,  day: 15, section: "Rosa",    type: "annual",  note: "Obbligatorio per tutti — entro le 24:00" },
   { label: "Acquisto giocatori vivaio",            month: 9,  day: 1,  section: "Rosa",    type: "annual",  note: "Solo dopo aggiornamento listone — entro le 24:00" },
-  { label: "Pagamento stipendi mensile",           day: 1,              section: "Stipendi",type: "monthly", note: "Alle 00:01" },
+  { label: "Pagamento stipendi mensile",           day: 1,              section: "Stipendi",type: "monthly", note: "Applicati dagli admin il 1° del mese" },
   { label: "Abbassamento stipendi in calo",        month: 1,  day: 5,  section: "Stipendi",type: "annual",  note: "Entro le 20:00 in Finanze → Stipendi" },
   { label: "Aggiornamento stipendi 01/01",         month: 1,  day: 1,  section: "Stipendi",type: "annual",  note: "Alle 08:00 — art. 4.5" },
   { label: "Aggiornamento stipendi 01/06",         month: 6,  day: 1,  section: "Stipendi",type: "annual",  note: "Alle 08:00 — art. 4.6" },
@@ -56,7 +55,7 @@ const DEADLINE_DEFS = [
   { label: "Scelta obiettivo — 2° classificato",   month: 8,  day: 9,  section: "Obiettivi", type: "annual", note: "Entro le 15:00" },
   { label: "Scelta obiettivo — 1° classificato",   month: 8,  day: 10, section: "Obiettivi", type: "annual", note: "Entro le 03:00" },
   { label: "Apertura comunicazione investimenti",  month: 8,  day: 1,  section: "Investimenti", type: "annual", note: "Ore 09:00 — budget max 30M" },
-  { label: "Chiusura comunicazione investimenti",  month: 9,  day: 21, section: "Investimenti", type: "annual", note: "Entro le 23:59" },
+  { label: "Chiusura comunicazione investimenti",  month: 9,  day: 20, section: "Investimenti", type: "annual", note: "Entro le 23:59" },
   { label: "Scadenza Ricapitalizzazione",          month: 9,  day: 5,  section: "Investimenti", type: "annual", note: "Ultimo giorno per attivarla — entro le 24:00" },
   { label: "Apertura investimenti invernali",      month: 12, day: 24, section: "Investimenti", type: "annual", note: "Max 10M — entro le 24:00" },
   { label: "Chiusura investimenti invernali",      month: 12, day: 31, section: "Investimenti", type: "annual", note: "Ultimo giorno utile — entro le 24:00" },
@@ -116,7 +115,7 @@ const DEADLINE_CALENDARIO = [
   { id: 'mercato_inv_open',       month: 1,  day: 1,  hour: 9,  type: 'mercato',  label: 'Apertura mercato invernale' },
   { id: 'mercato_inv_close',      month: 2,  day: 15, hour: 24, type: 'mercato',  label: 'Chiusura mercato invernale' },
   { id: 'tassa_settimanale',      weekday: 0, hour: 23, minute: 0, type: 'tassa', label: 'Tassa settimanale' },
-  { id: 'stipendi_mensili',       day: 1,    hour: 0,  minute: 1,  type: 'stipendi', label: 'Pagamento stipendi' },
+  { id: 'stipendi_mensili',       day: 1,    hour: 0,  minute: 0,  type: 'stipendi', label: 'Pagamento stipendi' },
   { id: 'aggiornamento_stipendi_gen', month: 1, day: 1, hour: 8, type: 'stipendi', label: 'Aggiornamento stipendi 01/01' },
   { id: 'aggiornamento_stipendi_giu', month: 6, day: 1, hour: 8, type: 'stipendi', label: 'Aggiornamento stipendi 01/06' },
   { id: 'ribasso_stipendi',       month: 1,  day: 5,  hour: 20, type: 'stipendi', label: 'Scadenza ribasso stipendi' },
@@ -290,8 +289,8 @@ import { SURFACE, BRAND, SEMANTIC, FIELD } from "./design-system.js";
 import { IconHome, IconShield, IconTrophy, IconMarket, IconMore, IconAdmin, IconChevronRight, IconArchive, IconRefresh, IconPlus, IconEdit, IconTrash, IconClose, IconSearch, IconBack } from "./components/ui/Icons.jsx";
 import { ProgressBar } from "./components/ui/ProgressBar.jsx";
 import { HeroSurface } from "./components/ui/Surface.jsx";
-import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
-  getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, applicaQuoteAutomatiche, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaTop5Aggiornamenti, calcolaGraduatorieStipendi, calcolaAnteprimaAggiornamentoQuote, TERMINE_CESSIONE_RIBASSO, applicaAggiornamentoQuote, applicaTop5Rialzo, applicaTop5Ribasso, isFinestraRibasso, getStatoAggiornamentoStipendi, getAggiornamenti, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
+import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, normalizzaCedibilita, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, isFinestraInvestimentiEstiva, isFinestraInvestimentiInvernale, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiPrimaGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
+  getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, sincronizzaQuoteStagione, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaTop5Aggiornamenti, calcolaGraduatorieStipendi, calcolaAnteprimaAggiornamentoQuote, TERMINE_CESSIONE_RIBASSO, applicaAggiornamentoQuote, applicaTop5Rialzo, applicaTop5Ribasso, isFinestraRibasso, getStatoAggiornamentoStipendi, getAggiornamenti, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
   // Nuove funzioni mercato
   getListone, importListoneDaExcel, aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento, getStoricoQuotazioni, getConflittiListone,
   getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, verificaRiscattiCondizionati, getLabelBonus,
@@ -562,10 +561,9 @@ function DaCedereBadge({ compact = false }) {
 const CEDIBILE_LABELS = {
   cedibile: { label: "CEDIBILE", color: "#f59e0b" },
   cedibile_prestito: { label: "CEDIBILE (PRESTITO)", color: "#818cf8" },
-  cedibile_definitivo: { label: "CEDIBILE (DEFINITIVO)", color: "#10b981" },
 };
 function CedibileBadge({ stato, compact = false }) {
-  const info = CEDIBILE_LABELS[stato];
+  const info = CEDIBILE_LABELS[normalizzaCedibilita(stato)];
   if (!info) return null;
   return (
     <span
@@ -2957,15 +2955,14 @@ function DeadlinePage() {
     { label: "Apertura mercato invernale",          month: 1,  day: 1,  section: "Mercato", type: "annual",  note: "Ore 09:00" },
     { label: "Chiusura mercato invernale",          month: 2,  day: 15, section: "Mercato", type: "annual",  note: "Ore 24:00" },
     // QUOTE
-    { label: "Quota iscrizione campionato (30M) — manuale (admin)", month: 7,  day: 31, section: "Quote",    type: "annual",  note: "Applicata da un admin dalla Control Room, non più automatica — entro le 24:00" },
+    { label: "Quota iscrizione campionato (30M) — manuale (admin)", month: 7,  day: 31, section: "Quote",    type: "annual",  note: "Applicata dagli admin dalla Control Room" },
     { label: "Decisione investimento extra budget (0–10€)",     month: 8,  day: 14, section: "Quote",    type: "annual",  note: "Entro le 23:59" },
     { label: "Pagamento quota iscrizione (30€) al tesoriere",   month: 8,  day: 31, section: "Quote",    type: "annual",  note: "Entro le 24:00" },
-    { label: "Inizio finestra ritiro budget extra",             month: 1,  day: 5,  section: "Quote",    type: "annual",  note: "Costo: 2× i milioni ottenuti — entro le 24:00" },
     // ROSA
     { label: "Pagamento costo vivaio (4M)",                    month: 8,  day: 15, section: "Rosa",     type: "annual",  note: "Obbligatorio per tutti, anche senza vivaio attivo — entro le 23:59" },
     { label: "Acquisto giocatori vivaio (apertura)",            month: 9,  day: 1,  section: "Rosa",     type: "annual",  note: "Solo dopo aggiornamento listone post-mercato estivo — entro le 24:00" },
     // STIPENDI
-    { label: "Pagamento stipendi mensile — automatico",         day: 1,              section: "Stipendi", type: "monthly", note: "Alle 00:01 — totale stipendi / 12" },
+    { label: "Pagamento stipendi mensile",         day: 1,              section: "Stipendi", type: "monthly", note: "Applicati dagli admin il 1° del mese · totale stipendi / 12" },
     { label: "Abbassamento stipendi giocatori in calo",         month: 1,  day: 5,  section: "Stipendi", type: "annual",  note: "Entro le 20:00 in Finanze → Stipendi" },
     { label: "Aggiornamento stipendi 01/01 (art. 4.5)",            month: 1,  day: 1,  section: "Stipendi", type: "annual",  note: "Alle 08:00, dopo stipendi di dicembre e accredito stadio. Scelte in Finanze → Stipendi." },
     { label: "Termine ribasso stipendi 01/01 (art. 4.5)",          month: 1,  day: 5,  section: "Stipendi", type: "annual",  note: "Entro le 20:00 in Finanze → Stipendi" },
@@ -2983,7 +2980,7 @@ function DeadlinePage() {
     { label: "Scelta obiettivo — 1° classificato",   month: 8,  day: 10, section: "Obiettivi", type: "annual", note: "Entro le 03:00" },
     // INVESTIMENTI (art. 10)
     { label: "Apertura comunicazione investimenti",  month: 8,  day: 1,  section: "Investimenti", type: "annual", note: "Ore 09:00 — budget max 30M" },
-    { label: "Chiusura comunicazione investimenti",  month: 9,  day: 21, section: "Investimenti", type: "annual", note: "Entro le 23:59" },
+    { label: "Chiusura comunicazione investimenti",  month: 9,  day: 20, section: "Investimenti", type: "annual", note: "Entro le 23:59" },
     { label: "Scadenza Ricapitalizzazione",          month: 9,  day: 5,  section: "Investimenti", type: "annual", note: "Ultimo giorno per attivarla — entro le 24:00" },
     { label: "Apertura investimenti invernali",      month: 12, day: 24, section: "Investimenti", type: "annual", note: "Max 10M — entro le 24:00" },
     { label: "Chiusura investimenti invernali",      month: 12, day: 31, section: "Investimenti", type: "annual", note: "Ultimo giorno utile — entro le 24:00" },
@@ -3330,16 +3327,16 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
     read(() => getSvincoli(teamName, STRICT_READ)),
     read(() => getStagioneSvincoli(teamName)),
     read(() => getPrestitiAttivi(teamName, STRICT_READ)),
-    read(() => getSquadreConDerogaU21(undefined, STRICT_READ)),
+    read(() => getEffettiInvestimenti(teamName, undefined, STRICT_READ)),
   ]), [teamName]);
   const rosterRead = usePageData(5, loadRoster);
   const { refresh: loadAll } = rosterRead;
-  const [roster, svincoli, contatori, prestiti, deroghe] =
+  const [roster, svincoli, contatori, prestiti, effettiRosa] =
     rosterRead.data || [EMPTY_ROWS, EMPTY_ROWS, null, EMPTY_ROWS, null];
   const players = (roster || EMPTY_ROWS).filter(p => !p.in_vivaio);
   const vivaio = (roster || EMPTY_ROWS).filter(p => p.in_vivaio).sort((a, b) => Number(b.quot || 0) - Number(a.quot || 0));
   const prestitiCeduti = (prestiti || EMPTY_ROWS).filter(p => p.squadra_originale === teamName);
-  const derogaU21 = deroghe?.has(teamName) || false;
+  const derogaU21 = effettiRosa?.derogaU21 || false;
   const rosterSources = [rosterRead, desideriRead];
   const loading = hasPendingPageData(...rosterSources);
   useLockBodyScroll(Boolean(popup) && !loading);
@@ -3472,7 +3469,7 @@ ${pe>0?`⚠️ Penale extra +${pe}M
   // ── apre popup: su desktop onClick, su mobile onClick (stesso gesto tap) ──
   function openPopupAtRect(rect, player, mode) {
     setTipoSvincolo('ordinario'); setEstero(false); setOfferMode('cessione');
-    setCedibileStato(player.cedibile_stato || ''); setCedibileRichiesta(player.cedibile_richiesta || '');
+    setCedibileStato(normalizzaCedibilita(player.cedibile_stato) || ''); setCedibileRichiesta(player.cedibile_richiesta || '');
     const popupW = Math.min(310, window.innerWidth - 16);
     // Stima solo per SCEGLIERE se aprire sotto o sopra il click: il contenuto
     // reale varia molto (svincolo/rinnovo/vivaio/lista trasferimenti insieme
@@ -3598,7 +3595,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
     finally { setSaving(false); }
   }
 
-  const maxVivaio=2;
+  const maxVivaio = effettiRosa?.vivaioLimit ?? 2;
   // Il vivaio deve riflettere subito l'ultimo aggiornamento settimanale.
   // `quot` resta volutamente congelata al valore contrattuale/di ingresso,
   // mentre quot_reale e partite vengono aggiornati dal database Fanta.
@@ -4060,7 +4057,6 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                     { val:'', label:'Nessun badge' },
                     { val:'cedibile', label:'🏷️ Cedibile' },
                     { val:'cedibile_prestito', label:'🏷️ Cedibile (solo in prestito)' },
-                    { val:'cedibile_definitivo', label:'🏷️ Cedibile (solo a titolo definitivo)' },
                   ].map(o=>(
                     <button key={o.val} onClick={()=>setCedibileStato(o.val)}
                       style={{ display:"block",width:"100%",textAlign:"left",padding:"6px 10px",marginBottom:4,borderRadius:8,border:`1px solid ${cedibileStato===o.val?"#f59e0b":"#ffffff15"}`,background:cedibileStato===o.val?"#f59e0b15":"transparent",color:cedibileStato===o.val?"#fbbf24":"#888",fontSize:11,fontWeight:600,cursor:"pointer" }}>
@@ -4084,7 +4080,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
               <div style={{ fontSize:10,color:"#818cf8" }}>MANDA OFFERTA — ti reindirizzerà a Mercato</div>
               {[
                 {val:'cessione',label:'💰 Acquisto diretto',desc:`Min ${(popup.player.quot/2).toFixed(1)}M`},
-                {val:'clausola',label:'⚡ Clausola rescissoria',desc:`${(popup.player.quot*1.75).toFixed(1)}M`},
+                {val:'clausola',label:'⚡ Clausola rescissoria',desc:`${valoreClausola(popup.player.quot, effettiRosa?.clausolaMoltiplicatore).toFixed(2)}M`},
                 {val:'prestito',label:'🔄 Proponi prestito',desc:'50–150% Q come costo di riscatto'},
               ].map(opt=>(
                 <button key={opt.val} onClick={()=>setOfferMode(opt.val)}
@@ -4112,7 +4108,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
           {alertProm.length>0&&(
             <div style={{ background:"#ef444412",border:"1.5px solid #ef444433",borderRadius:10,padding:"10px 14px",marginBottom:10 }}>
               <div style={{ fontSize:11,fontWeight:700,color:"#ef4444",marginBottom:4 }}>⚠️ AZIONE RICHIESTA (art. 3.4.1)</div>
-              {alertProm.map(p=>{ const pres=vivaioPresenzeAttuali(p), aq=vivaioDeltaQuot(p); const motivo=p.vivaio_motivo_decisione || `${pres>=2 ? `${pres} presenze` : ""}${pres>=2 && aq>=2 ? " · " : ""}${aq>=2 ? `quotazione +${parseFloat(aq.toFixed(2))}` : ""}`; return <div key={p.id} style={{ fontSize:11,color:"#fca5a5" }}><b>{p.nome}</b> — {motivo || "requisiti superati"} · scegli entro {decisioneScadenzaLabel(p)} o verrà svincolato automaticamente</div>; })}
+              {alertProm.map(p=>{ const pres=vivaioPresenzeAttuali(p), aq=vivaioDeltaQuot(p); const motivo=p.vivaio_motivo_decisione || `${pres>=2 ? `${pres} presenze` : ""}${pres>=2 && aq>=2 ? " · " : ""}${aq>=2 ? `quotazione +${parseFloat(aq.toFixed(2))}` : ""}`; return <div key={p.id} style={{ fontSize:11,color:"#fca5a5" }}><b>{p.nome}</b> — {motivo || "requisiti superati"} · scegli entro {decisioneScadenzaLabel(p)}</div>; })}
             </div>
           )}
           {vivaio.length===0?<div style={{ fontSize:11,color:"#555",fontStyle:"italic" }}>Nessun giocatore in vivaio</div>
@@ -4132,7 +4128,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                   </div>
                   <div style={{ fontSize:10,color:"#666" }}>{p.anni}aa · Q attuale <b style={{ color:deltaQ>0?"#10b981":deltaQ<0?"#f97316":"#888" }}>Q{qAttuale}{deltaLabel}</b> · ingresso Q{qIngresso} · {presenzeLive} presenze</div>
                   {!na && vicino && <div style={{ fontSize:9,color:"#f59e0b",fontWeight:700 }}>⚠️ Soglia vicina · {presenzeLive}/2 presenze · {deltaQ>0?`+${parseFloat(deltaQ.toFixed(2))}/+2 Q`:'nessun aumento Q'}</div>}
-                  {na && <div style={{ fontSize:9,color:"#ef4444",fontWeight:700 }}>Scelta entro {decisioneScadenzaLabel(p)} · poi svincolo automatico</div>}
+                  {na && <div style={{ fontSize:9,color:"#ef4444",fontWeight:700 }}>Scelta entro {decisioneScadenzaLabel(p)}</div>}
                   {na && p.vivaio_decisione_da && p.vivaio_decisione_scadenza && (() => {
                     const inizioMs = new Date(p.vivaio_decisione_da).getTime();
                     const fineMs = new Date(p.vivaio_decisione_scadenza).getTime();
@@ -4242,6 +4238,7 @@ function ClausoleRescissorieTable({ rescissorie }) {
 function ClausoleTab({ team, isAdmin }) {
   const [clausole, setClausole] = useState([]);
   const [rosaPlayers, setRosaPlayers] = useState([]);
+  const [moltiplicatoreClausola, setMoltiplicatoreClausola] = useState(1.75);
   const [prestitiAttivi, setPrestitiAttivi] = useState([]);
   const [prestitiScaduti, setPrestitiScaduti] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -4249,14 +4246,16 @@ function ClausoleTab({ team, isAdmin }) {
   const [eseguendoScadenza, setEseguendoScadenza] = useState(null);
 
   const loadAll = useCallback(async () => {
-    const [c, r, p, sc] = await Promise.all([
+    const [c, r, p, sc, effetti] = await Promise.all([
       getClausole(team.name),
       getRosa(team.name),
       getPrestitiAttivi(team.name),
       getPrestitiScaduti(),
+      getEffettiInvestimenti(team.name),
     ]);
     setClausole(c);
     setRosaPlayers(r);
+    setMoltiplicatoreClausola(effetti.clausolaMoltiplicatore);
     setPrestitiAttivi(p);
     // Only show expired loans involving this team
     setPrestitiScaduti((sc || []).filter(item =>
@@ -4275,8 +4274,8 @@ function ClausoleTab({ team, isAdmin }) {
 
   const rescissorie = rosaPlayers.map(p => ({
     nome: p.nome, quot: p.quot, ruolo: p.ruolo,
-    clausola: parseFloat((p.quot * 1.75).toFixed(2)),
-    nettoCedente: parseFloat((p.quot * 1.75 * 5 / 7).toFixed(2)),
+    clausola: valoreClausola(p.quot, moltiplicatoreClausola),
+    nettoCedente: Number((valoreClausola(p.quot, moltiplicatoreClausola) * 0.75).toFixed(2)),
     fuori_lista: p.fuori_lista,
   })).sort((a, b) => b.clausola - a.clausola);
 
@@ -5401,7 +5400,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
     const euro = parseFloat(euroInput);
     if (!euro || euro < 1) return;
     if (euro > maxEuroInvestibili) { alert(`Puoi investire al massimo ${maxEuroInvestibili}€ nel biennio ${BIENNIO_CORRENTE}`); return; }
-    if (!window.confirm(`Investire ${euro}€ extra per +${(euro*2.5).toFixed(1)}M al bilancio?\n\nAttenzione: gli €${euro} saranno conteggiati sul biennio ${BIENNIO_CORRENTE} e non recuperabili senza pagare il doppio.`)) return;
+    if (!window.confirm(`Investire ${euro}€ extra per +${(euro*2.5).toFixed(1)}M al bilancio?\n\nAttenzione: gli €${euro} saranno conteggiati sul biennio ${BIENNIO_CORRENTE}.`)) return;
     setSavingQuote(true);
     try {
       await investiEuroExtra(team.name, euro);
@@ -5413,7 +5412,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 
   async function handleIscrizione() {
     if (team.iscrizionePagata) { alert("Iscrizione già applicata."); return; }
-    if (!window.confirm("Applicare la quota iscrizione campionato (−30M)?\n\nDa regolamento questa operazione è automatica dal 31/07 alle 23:59.")) return;
+    if (!window.confirm("Applicare la quota iscrizione campionato (−30M)?\n\nLa quota viene applicata dagli admin dal 31/07 alle 23:59.")) return;
     setSavingQuote(true);
     try {
       await applicaIscrizioneCampionato(team.name);
@@ -5856,7 +5855,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 12 }}>
           {[
             { label: "Quota 30€ al tesoriere", ok: team.quotaPagata, deadline: "entro 31/08", detail: team.quotaPagataIl ? `${team.quotaPagataIl}${team.quotaTesoriere ? ` · ${team.quotaTesoriere}` : ""}` : null },
-            { label: "Iscrizione campionato (30M)", ok: team.iscrizionePagata, deadline: "automatica 31/07", detail: team.iscrizionePagataIl ? team.iscrizionePagataIl : null },
+            { label: "Iscrizione campionato (30M)", ok: team.iscrizionePagata, deadline: "applicata dagli admin", detail: team.iscrizionePagataIl ? team.iscrizionePagataIl : null },
           ].map(s => (
             <div key={s.label} style={{ background: s.ok ? "#10b98110" : "#f59e0b10", border: `1px solid ${s.ok ? "#10b98130" : "#f59e0b30"}`, borderRadius: 10, padding: "10px 12px" }}>
               <div style={{ fontSize: 9, color: "#555", marginBottom: 4 }}>{s.label}</div>
@@ -5966,7 +5965,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 // automatico         → gestito altrove nel codice, qui solo lettura (DS Masterclass)
 const CATALOGO_INVESTIMENTI = [
   // Piccoli (art. 10.2)
-  { nome: "Scouting Estero",         categoria: "piccolo",   costo: 2,    desc: "Diritto esclusivo su 1 giocatore estero se arriva in Serie A entro 2 anni. Periodo 01/09–21/09.", richiedeNote: true, notePlaceholder: "Nome del giocatore estero selezionato:", meccanica: "selezione_giocatore", nGiocatori: 1, valorePerGiocatore: 0 },
+  { nome: "Scouting Estero",         categoria: "piccolo",   costo: 2,    desc: "Dal 01/09 al 20/09, indica un giocatore estero fuori listone. Se entra nel listone entro 2 anni solari, puoi tesserarlo a ½ Q.", richiedeNote: true, notePlaceholder: "Nome del giocatore estero selezionato:", meccanica: "selezione_giocatore", nGiocatori: 1, valorePerGiocatore: 0 },
   { nome: "Scommessa Rendimento",     categoria: "piccolo",   costo: 2,    desc: "Seleziona 2 giocatori della tua rosa: se uno migliora Q di ≥7, ottieni +2.5M per ognuno.", richiedeNote: true, notePlaceholder: "Nomi dei 2 giocatori puntati (es. Barella, Vlahovic):", meccanica: "selezione_giocatore", nGiocatori: 2, valorePerGiocatore: 2.5 },
   { nome: "Avvocato",                 categoria: "piccolo",   costo: 3,    desc: "Ogni 5 ammonizioni dei tuoi giocatori titolari o subentrati → +0.5M. Doppio giallo = 1 ammonizione.", meccanica: "contatore_economico", valorePerEvento: 0.5, ogniNEventi: 5, etichettaEvento: "ammonizione" },
   { nome: "Vice Allenatore Premium",  categoria: "piccolo",   costo: 5,    desc: "3 volte/stagione puoi modificare un giocatore dopo il fischio d'inizio (il sostituto non deve aver giocato).", meccanica: "contatore_utilizzo", max: 3 },
@@ -5975,20 +5974,20 @@ const CATALOGO_INVESTIMENTI = [
   { nome: "Settore Giovanile Avanzato", categoria: "medio",  costo: 6,    desc: "Alza il limite vivaio da 2 a 4 giocatori per l'anno seguente e il successivo.", meccanica: "passivo" },
   { nome: "SuperClub",                categoria: "medio",    costo: 7,    desc: "+3M al tuo Salary Cap per la stagione.", meccanica: "passivo" },
   { nome: "Accordi TV",               categoria: "medio",    costo: 8,    desc: "Ogni qualvolta segni almeno 2 gol in una partita → +0.5M extra.", meccanica: "contatore_economico", valorePerEvento: 0.5, etichettaEvento: "partita ≥2 gol" },
-  { nome: "Clean Sheet",              categoria: "medio",    costo: 9,    desc: "+1.5M per ogni giornata in cui la squadra avversaria totalizza <66 punti fantacalcistici.", meccanica: "contatore_economico", valorePerEvento: 1.5, etichettaEvento: "giornata avversario <66pt" },
+  { nome: "Clean Sheet",              categoria: "medio",    costo: 9,    desc: "+1,5M per giornata con zero gol fantacalcistici subiti (meno di 66 fantapunti avversari).", meccanica: "contatore_economico", valorePerEvento: 1.5, etichettaEvento: "giornata avversario <66pt" },
   { nome: "The MVP",                  categoria: "medio",    costo: 9,    desc: "Ogni qualvolta un tuo giocatore titolare o subentrato prende l'MVP → +0.5M.", meccanica: "contatore_economico", valorePerEvento: 0.5, etichettaEvento: "MVP" },
   // Grandi (art. 10.4)
   { nome: "Ristrutturazione Stadio",  categoria: "grande",   costo: 10,   desc: "Dalla stagione successiva +1.5M/mese dallo stadio. Devono passare 3 anni tra investimenti.", meccanica: "passivo" },
   { nome: "Branding Internazionale",  categoria: "grande",   costo: 10,   desc: "1°: +20M · 2°: +15M · 3°: +12M · 4°: +8M · Coppa: +5M · Finalista Coppa: +1M.", meccanica: "one_off_stagione" },
   { nome: "DS Masterclass",           categoria: "grande",   costo: 12,   desc: "Aste svincolati: 2 volte/stagione conosci l'offerta più alta prima di formalizzare la tua. Solo sui giocatori che hai chiamato tu.", meccanica: "automatico" },
-  { nome: "Centro Giovani U21",       categoria: "grande",   costo: 14,   desc: "1 giocatore U21 svincolato/stagione a ¼ Q. Scelta entro 15/08, in ordine di classifica precedente.", richiedeNote: true, notePlaceholder: "Nome del giocatore U21 scelto (l'acquisto a ¼Q resta un'operazione manuale separata):", meccanica: "selezione_giocatore", nGiocatori: 1, valorePerGiocatore: 0 },
+  { nome: "Centro Giovani U21",       categoria: "grande",   costo: 14,   desc: "Dalla prossima stagione, 1 Under-21 svincolato a stagione a ¼ Q. Scelte in ordine di classifica precedente, dal primo all’ultimo.", richiedeNote: true, notePlaceholder: "Nome del giocatore U21 scelto (l'acquisto a ¼Q resta un'operazione manuale separata):", meccanica: "selezione_giocatore", nGiocatori: 1, valorePerGiocatore: 0 },
   { nome: "Abbonamenti Premium",      categoria: "grande",   costo: 15,   desc: "Vittoria in casa: +1.5M (scarto ≥2 gol: +2M). Pareggio in casa: +1M. Valido 1 stagione.", meccanica: "contatore_economico", varianti: [{ chiave: "vittoria", label: "+1 Vittoria casa", valorePerEvento: 1.5 }, { chiave: "vittoria_larga", label: "+1 Vittoria casa (≥2 gol scarto)", valorePerEvento: 2 }, { chiave: "pareggio", label: "+1 Pareggio casa", valorePerEvento: 1 }] },
   // Invernali — 24/12–31/12, max 10M (art. 10.5)
-  { nome: "Rientro in Grande",        categoria: "invernale", costo: 3,   desc: "1 infortunato: se nelle 5 giornate dal rientro prende voto ≥6 → +1.2M extra.", richiedeNote: true, notePlaceholder: "Nome del giocatore infortunato selezionato:", meccanica: "selezione_giocatore", nGiocatori: 1, valorePerGiocatore: 1.2 },
+  { nome: "Rientro in Grande",        categoria: "invernale", costo: 3,   desc: "Indica un infortunato. Registra i voti manualmente nelle prime 5 giornate utili dal rientro. Ogni voto ≥6 vale +1,2M.", richiedeNote: true, notePlaceholder: "Nome del giocatore infortunato selezionato:", meccanica: "selezione_giocatore", nGiocatori: 1, valorePerGiocatore: 1.2 },
   { nome: "Deroga U-21",              categoria: "invernale", costo: 4,   desc: "Fino al 01/06: puoi avere 30 giocatori in rosa con solo 1 Under-21.", meccanica: "passivo" },
   { nome: "Clausola Segreta",         categoria: "invernale", costo: 4,   desc: "Clausola rescissoria dei tuoi giocatori: da 1.75× a 2.0× la quotazione fino al 31/05.", meccanica: "passivo" },
-  { nome: "Re del Girone di Ritorno", categoria: "invernale", costo: 7,   desc: "Dalla 19ª giornata: se ottieni ≥8 punti in più rispetto alla prima metà → +10M a fine anno.", meccanica: "one_off_stagione" },
-  { nome: "Corso Analisi Video",      categoria: "invernale", costo: 10,  desc: "1 sostituzione extra rispetto alla formazione originaria. Non nelle ultime 5 giornate né in finale/semifinale Coppa. Usabile una volta.", meccanica: "contatore_utilizzo", max: 1 },
+  { nome: "Re del Girone di Ritorno", categoria: "invernale", costo: 7,   desc: "Inserisci i punti dopo la 19ª giornata. Dopo 38 partite per ogni squadra, incassi +10M se al ritorno hai fatto almeno 8 punti in più che all’andata.", meccanica: "one_off_stagione" },
+  { nome: "Corso Analisi Video",      categoria: "invernale", costo: 10,  desc: "Una sostituzione rispetto alla formazione originaria entro le 23:59 del giorno dell’ultima partita della giornata. Escluse le ultime 5 giornate, semifinale e finale di Coppa. Un solo utilizzo.", meccanica: "contatore_utilizzo", max: 1 },
 ];
 
 // Investimenti il cui evento economico dipende da dati che il presidente
@@ -6164,31 +6163,32 @@ function RientroInGrandeRow({ nome, voti, valorePerGiornata, canManageInv, savin
   );
 }
 
-function ReDelGironeRow({ punti, soglia, importo, canManageInv, savingInv, onPunti }) {
-  const [locali, setLocali] = useState({});
-  const prima = punti.prima ?? '';
-  const finali = punti.finali ?? '';
-  const delta = (punti.prima != null && punti.finali != null) ? punti.finali - punti.prima : null;
-  const raggiunto = delta != null && delta >= soglia;
-  const campoInput = (campo, salvato, label) => (
-    <div style={{ display:"flex",flexDirection:"column",gap:3 }}>
-      <span style={{ fontSize:9,color:"#666" }}>{label}</span>
-      <input type="number" value={locali[campo] ?? salvato} disabled={!canManageInv||savingInv}
-        onChange={e=>setLocali(l=>({...l,[campo]:e.target.value}))}
-        onBlur={e=>{ const v=e.target.value; if (v===String(salvato)||(v===''&&salvato==='')) return; onPunti(campo, v); }}
-        style={{ width:60,padding:"3px 5px",borderRadius:5,fontSize:11,textAlign:"center",border:"1px solid #ffffff18",background:"#0d0f14",color:"#f0f0f0" }} />
-    </div>
-  );
+function puntiDopoDiciannovesima(testo) {
+  const punti = Number(testo);
+  if (!testo.trim() || !Number.isInteger(punti) || Math.abs(punti) > 999999999) {
+    throw new Error('Inserisci i punti interi in classifica dopo la 19ª giornata.');
+  }
+  return punti;
+}
+
+function ReDelGironeRow({ investimento, canManageInv, savingInv, onPunti }) {
+  const dati = investimento.dati || {};
+  const prima = dati.punti?.prima;
+  const esito = dati.esito_girone_ritorno;
+  const giaPagato = Number(investimento.valore_accumulato || 0) > 0;
   return (
-    <div style={{ display:"flex",flexDirection:"column",gap:6 }}>
-      <div style={{ display:"flex",gap:12,flexWrap:"wrap" }}>
-        {campoInput('prima', prima, 'Punti alla 19ª')}
-        {campoInput('finali', finali, 'Punti finali')}
-      </div>
-      <span style={{ fontSize:10,color: raggiunto?"#10b981":"#888" }}>
-        {delta==null ? "Inserisci entrambi i valori per calcolare lo scarto" : `Scarto: ${delta>=0?'+':''}${delta} punti (soglia ${soglia})`}
-        {raggiunto ? <b style={{ marginLeft:6 }}>✓ +{importo}M</b> : null}
-      </span>
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-start", gap:6, fontSize:11, color:"#aaa" }}>
+      {prima != null && <span>Punti dopo la 19ª giornata · <b>{prima}</b></span>}
+      {esito ? (
+        <span>
+          Punti al ritorno · <b>{esito.ritorno}</b> · Differenza <b>{esito.delta > 0 ? '+' : ''}{esito.delta}</b>
+          {esito.raggiunto ? ' · Premio +10M' : ' · Soglia di +8 punti non raggiunta'}
+        </span>
+      ) : giaPagato ? <span>Premio già contabilizzato</span> : prima != null ? (
+        <span>Verifica automatica quando tutte le squadre avranno giocato 38 partite.</span>
+      ) : canManageInv ? (
+        <button type="button" disabled={savingInv} onClick={onPunti}>Inserisci punti dopo la 19ª giornata</button>
+      ) : <span>In attesa dei punti dopo la 19ª giornata.</span>}
     </div>
   );
 }
@@ -6452,7 +6452,6 @@ Gli obiettivi verranno azzerati.`;
     setSavingAll(true);
     try {
       await rimuoviAllenatore(team.name, allenatore.nome, conRimborso ? 5 : 0);
-      cacheInvalidate('investimenti_' + team.name);
       await loadAll();
     } catch(e) { alert(e.message); }
     finally { setSavingAll(false); }
@@ -6552,9 +6551,7 @@ Gli obiettivi verranno azzerati.`;
   }, []);
   const canManageInv = isAdmin || mySquadra === team.name;
 
-  const readInvestimenti = useCallback(read => read(() =>
-    cachedPageRead('investimenti_' + team.name, () => getInvestimenti(team.name, undefined, STRICT_READ))
-  ), [team.name]);
+  const readInvestimenti = useCallback(read => read(() => getInvestimenti(team.name, undefined, STRICT_READ)), [team.name]);
   const investmentRead = usePageData(1, readInvestimenti, subTab === 'investimenti');
   const { refresh: loadInv } = investmentRead;
   const investimenti = investmentRead.data || EMPTY_ROWS;
@@ -6567,9 +6564,20 @@ Gli obiettivi verranno azzerati.`;
       if (risposta === null) return;
       note = risposta.trim();
     }
+    const dati = {};
+    if (item.nome === 'Re del Girone di Ritorno') {
+      const risposta = window.prompt('Quanti punti in classifica avevi dopo la 19ª giornata?');
+      if (risposta === null) return;
+      try { dati.punti = { prima: puntiDopoDiciannovesima(risposta) }; }
+      catch (e) { alert(e.message); return; }
+    }
     setSavingInv(true);
-    try{cacheInvalidate('investimenti_'+team.name);await acquistaInvestimento({squadra:team.name,nome:item.nome,categoria:item.categoria,costo:item.costo,note});await loadInv();}
-    catch(e){alert(e.message);}finally{setSavingInv(false);}
+    try {
+      await acquistaInvestimento({ squadra:team.name, nome:item.nome, categoria:item.categoria, costo:item.costo, note, dati });
+      cacheInvalidate('effetti_inv_' + team.name);
+      await loadInv();
+    } catch (e) { alert(e.message); }
+    finally { setSavingInv(false); }
   }
   async function handleGuadagno(invId) {
     const importo=parseFloat(editGuad?.val); if(!importo||importo<=0)return;
@@ -6582,50 +6590,54 @@ Gli obiettivi verranno azzerati.`;
   async function handleUsaContatore(inv, max) {
     if (!window.confirm(`Registrare un utilizzo di "${inv.nome}"?`)) return;
     setSavingInv(true);
-    try { await usaContatoreInvestimento(inv.id, max); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await usaContatoreInvestimento(inv.id, max); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
   async function handleRegistraEvento(inv, valorePerEvento, etichetta, opts) {
     setSavingInv(true);
-    try { await registraEventoInvestimento(inv.id, team.name, valorePerEvento, etichetta, opts); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await registraEventoInvestimento(inv.id, team.name, valorePerEvento, etichetta, opts); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
   async function handleAnnullaEvento(inv, valorePerEvento, etichetta, opts) {
     if (!window.confirm(`Annullare l'ultimo evento registrato (${etichetta})?`)) return;
     setSavingInv(true);
-    try { await annullaEventoInvestimento(inv.id, team.name, valorePerEvento, etichetta, opts); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await annullaEventoInvestimento(inv.id, team.name, valorePerEvento, etichetta, opts); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
   async function handleToggleTraguardo(inv, chiave, etichetta, raggiunto, valore) {
     setSavingInv(true);
-    try { await toggleTraguardoInvestimento(inv.id, team.name, chiave, etichetta, raggiunto, valore); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await toggleTraguardoInvestimento(inv.id, team.name, chiave, etichetta, raggiunto, valore); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
   async function handleSetBaseManuale(inv, chiave, nome, valore) {
     setSavingInv(true);
-    try { await setBaseManualeInvestimento(inv.id, chiave, nome, valore); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await setBaseManualeInvestimento(inv.id, chiave, nome, valore); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
   async function handleVotoRientro(inv, indice, voto, valorePerGiornata) {
     setSavingInv(true);
-    try { await registraVotoRientroInvestimento(inv.id, team.name, indice, voto, valorePerGiornata); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await registraVotoRientroInvestimento(inv.id, team.name, indice, voto, valorePerGiornata); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
-  async function handlePuntiGirone(inv, campo, valore, soglia, importo) {
+  async function handlePuntiGirone(inv) {
+    const risposta = window.prompt('Quanti punti in classifica avevi dopo la 19ª giornata?');
+    if (risposta === null) return;
     setSavingInv(true);
-    try { await registraPuntiGironeRitorno(inv.id, team.name, campo, valore, soglia, importo); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
-    catch(e){ alert(e.message); }
+    try {
+      await registraPuntiPrimaGironeRitorno(inv.id, puntiDopoDiciannovesima(risposta));
+      await loadInv();
+    } catch (e) { alert(e.message); }
     finally { setSavingInv(false); }
   }
   async function handleRiscattaAvvocato(inv, valorePerGruppo, ogniNEventi) {
     setSavingInv(true);
-    try { await riscattaGruppoAvvocato(inv.id, team.name, valorePerGruppo, ogniNEventi); cacheInvalidate('investimenti_'+team.name); await loadInv(); }
+    try { await riscattaGruppoAvvocato(inv.id, team.name, valorePerGruppo, ogniNEventi); await loadInv(); }
     catch(e){ alert(e.message); }
     finally { setSavingInv(false); }
   }
@@ -6654,7 +6666,6 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
         });
       }
       await deleteInvestimento(inv.id);
-      cacheInvalidate('investimenti_' + team.name);
       await loadInv();
     } catch(e) { alert(e.message); }
     finally { setSavingInv(false); }
@@ -7073,7 +7084,7 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
                             <div key={i} style={{ background:"#f59e0b10",border:"1px solid #f59e0b25",borderRadius:8,padding:"8px 12px",marginBottom:5,fontSize:12,color:"#fcd34d",lineHeight:1.4 }}>{o}</div>
                           ))}
                         </div>
-                        <div style={{ fontSize:10,color:"#555",marginBottom:14 }}>I moduli devono essere schierati complessivamente per ≥27 partite.</div>
+                        <div style={{ fontSize:10,color:"#555",marginBottom:14 }}>I due moduli della carta devono totalizzare almeno 27 partite, altrimenti gli obiettivi dell’allenatore vengono annullati.</div>
                       </>
                     ) : (
                       <div style={{ color:"#555",fontSize:12 }}>Obiettivi non disponibili.</div>
@@ -7154,7 +7165,7 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
                     </div>
                   ):(
                     <div style={{ display:"flex",gap:4 }}>
-                      <button onClick={()=>setEditGuad({id:inv.id,val:""})} style={{ padding:"3px 8px",borderRadius:5,border:"1px solid #ffffff15",background:"transparent",color:"#666",fontSize:10,cursor:"pointer" }}>+M</button>
+                      {inv.nome !== 'Re del Girone di Ritorno' && <button onClick={()=>setEditGuad({id:inv.id,val:""})} style={{ padding:"3px 8px",borderRadius:5,border:"1px solid #ffffff15",background:"transparent",color:"#666",fontSize:10,cursor:"pointer" }}>+M</button>}
                       <button onClick={()=>handleEliminaInv(inv)} style={{ padding:"3px 8px",borderRadius:5,border:"1px solid #ef444430",background:"#ef444410",color:"#ef4444",fontSize:10,cursor:"pointer" }}>🗑</button>
                     </div>
                   ))}
@@ -7292,8 +7303,8 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
                 })()}
 
                 {meccanica==='one_off_stagione' && inv.nome==='Re del Girone di Ritorno' && (
-                  <ReDelGironeRow punti={dati.punti||{}} soglia={8} importo={10} canManageInv={canManageInv} savingInv={savingInv}
-                    onPunti={(campo,valore)=>handlePuntiGirone(inv, campo, valore, 8, 10)} />
+                  <ReDelGironeRow investimento={inv} canManageInv={canManageInv} savingInv={savingInv}
+                    onPunti={() => handlePuntiGirone(inv)} />
                 )}
 
                 {meccanica==='one_off_stagione' && inv.nome!=='Re del Girone di Ritorno' && (
@@ -7327,16 +7338,20 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
                   {cats.map(cat=><button key={cat} onClick={()=>setCatFilter(cat)} style={{ padding:"4px 10px",borderRadius:7,border:"none",background:catFilter===cat?"#6366f133":"#ffffff0a",color:catFilter===cat?"#818cf8":"#666",fontSize:11,fontWeight:700,cursor:"pointer" }}>{cat}</button>)}
                 </div>
                 {invFiltrati.map(item=>{
-                  const già=nomiAttivi.has(item.nome);
+                  const già = nomiAttivi.has(item.nome);
+                  const invernale = item.categoria === 'invernale';
+                  const finestraAperta = invernale ? isFinestraInvestimentiInvernale() : isFinestraInvestimentiEstiva();
+                  const periodo = invernale ? '24–31 dicembre' : '1° agosto alle 09:00 – 20 settembre alle 23:59';
                   return (
                     <div key={item.nome} style={{ background:già?"#10b98110":"#ffffff08",border:`1px solid ${già?"#10b98130":"#ffffff12"}`,borderRadius:10,padding:"10px 12px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:5 }}>
                       <div style={{ flex:1 }}>
                         <div style={{ fontSize:12,fontWeight:700,color:già?"#10b981":"#e0e0e0" }}>{già?"✓ ":""}{item.nome}</div>
-                        <div style={{ fontSize:10,color:"#555",marginTop:2 }}>{item.desc}</div>
+                        <div style={{ fontSize:10,color:"#888",marginTop:2 }}>{item.desc}</div>
+                        {!già && !finestraAperta && <div style={{ fontSize:10,color:"#aaa",marginTop:4 }}>Acquisti disponibili · {periodo}</div>}
                       </div>
                       <div style={{ display:"flex",alignItems:"center",gap:8 }}>
                         <Badge color={ccol[item.categoria]||"#888"}>−{item.costo}M</Badge>
-                        {!già&&<button onClick={()=>handleAcquista(item)} disabled={savingInv||totInv+item.costo>30} style={{ padding:"4px 10px",borderRadius:7,border:"none",background:savingInv?"#2a2f6b":"#6366f122",color:"#818cf8",fontSize:10,fontWeight:700,cursor:savingInv?"wait":"pointer" }}>{savingInv?"⏳ Attendere...":"Acquista"}</button>}
+                        {!già&&<button onClick={()=>handleAcquista(item)} disabled={!finestraAperta || savingInv || totInv + item.costo > 30 || (invernale && totInvInv + item.costo > 10)} style={{ padding:"4px 10px",borderRadius:7,border:"none",background:savingInv?"#2a2f6b":"#6366f122",color:"#818cf8",fontSize:10,fontWeight:700,cursor:savingInv?"wait":"pointer" }}>{savingInv?"⏳ Attendere...":"Acquista"}</button>}
                       </div>
                     </div>
                   );
@@ -7376,6 +7391,7 @@ Per rimborsare clicca Annulla e usa "Rimborsa" dal bilancio`
 
 /* ─── VIVAIO TAB ─────────────────────────────────────────────────────────────── */
 function VivaiTab({ team, isAdmin }) {
+  const [maxVivaio, setMaxVivaio] = useState(2);
   const [vivaio, setVivaio] = useState([]);
   const [rosaCount, setRosaCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -7383,7 +7399,11 @@ function VivaiTab({ team, isAdmin }) {
   const [editPresenze, setEditPresenze] = useState(null); // { id, val }
 
   const loadAll = useCallback(async () => {
-    const r = await cachedFetch('rosa_' + team.name, () => getRosa(team.name), 600000);
+    const [r, effetti] = await Promise.all([
+      cachedFetch('rosa_' + team.name, () => getRosa(team.name), 600000),
+      getEffettiInvestimenti(team.name),
+    ]);
+    setMaxVivaio(effetti.vivaioLimit);
     const roster = r || [];
     setVivaio(roster.filter(p => p.in_vivaio).sort((a, b) => Number(b.quot || 0) - Number(a.quot || 0)));
     setRosaCount(roster.filter(p => !p.in_vivaio).length);
@@ -7478,7 +7498,6 @@ function VivaiTab({ team, isAdmin }) {
   }
 
   // Conta slot disponibili
-  const maxVivaio = 2;
   const slotsLiberi = maxVivaio - vivaio.length;
   const alertPromozione = vivaio.filter(needsAction);
   const vivaioPagatoStagione = team.vivaio_stagione_pagata === STAGIONE_CORRENTE || (team.vivaio_pagato && !team.vivaio_stagione_pagata);
@@ -7530,7 +7549,7 @@ function VivaiTab({ team, isAdmin }) {
           <div style={{ fontSize: 11, fontWeight: 700, color: "#ef4444", marginBottom: 8 }}>⚠️ AZIONE RICHIESTA (art. 3.4.1)</div>
           {alertPromozione.map(p => (
             <div key={p.id} style={{ fontSize: 12, color: "#fca5a5", marginBottom: 4 }}>
-              <b>{p.nome}</b> ha {motivoAzioneVivaio(p)} — scegli entro {scadenzaDecisioneLabel(p)} o verrà svincolato automaticamente
+              <b>{p.nome}</b> ha {motivoAzioneVivaio(p)} — scegli entro {scadenzaDecisioneLabel(p)}
             </div>
           ))}
         </div>
@@ -7568,7 +7587,7 @@ function VivaiTab({ team, isAdmin }) {
                       {p.anni}aa · Q attuale <b style={{ color: deltaQ > 0 ? "#10b981" : deltaQ < 0 ? "#f97316" : "#888" }}>Q{qAttuale}{deltaLabel}</b> · ingresso Q{qIngresso} · Entrato: {p.data_entrata_vivaio || "—"}
                     </div>
                     {!needAct && nearAct && <div style={{ fontSize: 9, color: "#f59e0b", fontWeight: 700, marginTop: 2 }}>⚠️ Soglia vicina · {presenzeLive}/2 presenze · {deltaQ > 0 ? `+${parseFloat(deltaQ.toFixed(2))}/+2 Q` : 'nessun aumento Q'}</div>}
-                    {needAct && <div style={{ fontSize: 9, color: "#ef4444", fontWeight: 700, marginTop: 2 }}>Scelta entro {scadenzaDecisioneLabel(p)} · poi svincolo automatico</div>}
+                    {needAct && <div style={{ fontSize: 9, color: "#ef4444", fontWeight: 700, marginTop: 2 }}>Scelta entro {scadenzaDecisioneLabel(p)}</div>}
                     {needAct && p.vivaio_decisione_da && p.vivaio_decisione_scadenza && (() => {
                       const inizioMs = new Date(p.vivaio_decisione_da).getTime();
                       const fineMs = new Date(p.vivaio_decisione_scadenza).getTime();
@@ -7626,10 +7645,10 @@ function VivaiTab({ team, isAdmin }) {
         <div style={{ fontSize: 10, fontWeight: 700, color: "#444", letterSpacing: "0.06em", marginBottom: 6 }}>📋 REGOLE VIVAIO (art. 3.4)</div>
         {[
           "Giocatori: under-23, Q ≤ 3, 0 presenze a voto in campionato",
-          "Acquisto: solo dopo aggiornamento listone post-mercato estivo (01/09)",
+          "Acquisti da svincolati dal 01/09 al 31/05, dopo l’aggiornamento estivo del listone",
           "Compravendita: possibile tutto l'anno (no scadenze mercato normale)",
           "A 2 presenze a voto o +2 di quotazione → promuovi o svincola entro 3 giorni",
-          "Se non scegli entro 3 giorni → svincolo automatico a costo 0",
+          "Entro 3 giorni dall’aggiornamento: promuovi o svincola",
           "Promozione: lo stipendio diventa Q/5 e gravita sul salary cap",
           "Svincolo: sempre gratuito (costo 0, guadagno 0)",
           "Costo mantenimento: 4M annuali obbligatori entro 15/08 per tutti",
@@ -8241,8 +8260,8 @@ function getMercatoStatus() {
 // Calcola prezzo minimo offerta (art. 5.4): ≥ quot/2
 function prezzoMinimo(quot) { return parseFloat((quot / 2).toFixed(2)); }
 
-// Calcola clausola rescissoria (art. 5.5): quot × 1.75
-function valoreClausola(quot) { return parseFloat((quot * 1.75).toFixed(2)); }
+// Art. 5.5 e 10.5: il moltiplicatore sale con Clausola Segreta.
+function valoreClausola(quot, moltiplicatore = 1.75) { return parseFloat((quot * moltiplicatore).toFixed(2)); }
 
 // Art. 5.8: le uniche scadenze ammesse per un prestito sono 01/01 o 01/06 —
 // si sceglie direttamente la data tra le prossime disponibili, niente più
@@ -8819,7 +8838,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     let list = cedibili.filter(p =>
       (cedFilterSquadra === "tutte" || p.squadra === cedFilterSquadra) &&
       (cedFilterRuolo === "tutti" || p.ruolo === cedFilterRuolo) &&
-      (cedFilterTipo === "tutti" || p.cedibile_stato === cedFilterTipo) &&
+      (cedFilterTipo === "tutti" || normalizzaCedibilita(p.cedibile_stato) === cedFilterTipo) &&
       (!cedSearch || p.nome.toLowerCase().includes(cedSearch.toLowerCase()))
     );
     list = [...list].sort((a, b) => String(a.squadra || "").localeCompare(String(b.squadra || "")));
@@ -8867,6 +8886,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     giocatoreId: "",          // id giocatore selezionato
     giocatoreNome: "",
     quot: 0,
+    moltiplicatoreClausola: 1.75,
     tipo: "cessione",
     prezzo: "",
     oneroso: "",
@@ -9111,14 +9131,14 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
 
     setShowForm(true);
     setLoadingRosa(true);
-    getRosa(squadra).then(data => {
+    Promise.all([getRosa(squadra), getEffettiInvestimenti(squadra)]).then(([data, effetti]) => {
       const rosa = (data || []).filter(p => !p.in_vivaio);
       setRosaTarget(rosa);
       const player = rosa.find(p => p.nome.toLowerCase() === playerName.toLowerCase());
       const quot = player?.quot || quotParam;
       const tipoNorm = tipo === 'prestito' ? 'prestito_diritto' : tipo;
       const prezzoDefault = tipoNorm === 'clausola'
-        ? parseFloat((quot * 1.75).toFixed(2))
+        ? valoreClausola(quot, effetti.clausolaMoltiplicatore)
         : parseFloat((quot / 2).toFixed(2));
       setForm(f => ({
         ...f,
@@ -9126,6 +9146,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
         giocatoreId:   player ? String(player.id) : '',
         giocatoreNome: player ? player.nome : playerName,
         quot,
+        moltiplicatoreClausola: effetti.clausolaMoltiplicatore,
         tipo:          tipoNorm,
         prezzo:        String(prezzoDefault),
       }));
@@ -9141,7 +9162,8 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     setForm(f => ({ ...f, squadraTarget: squadraNome, giocatoreId: '', giocatoreNome: '', quot: 0, prezzo: '' }));
     if (!squadraNome) { setRosaTarget([]); return; }
     setLoadingRosa(true);
-    const data = await getRosa(squadraNome);
+    const [data, effetti] = await Promise.all([getRosa(squadraNome), getEffettiInvestimenti(squadraNome)]);
+    setForm(f => f.squadraTarget === squadraNome ? { ...f, moltiplicatoreClausola: effetti.clausolaMoltiplicatore } : f);
     setRosaTarget((data || []).filter(p => !p.in_vivaio));
     setLoadingRosa(false);
   }
@@ -9171,7 +9193,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
 
     setLoadingRosa(true);
     try {
-      const data = await getRosa(player.squadra);
+      const [data, effetti] = await Promise.all([getRosa(player.squadra), getEffettiInvestimenti(player.squadra)]);
       const rosa = (data || []).filter(p => !p.in_vivaio);
       setRosaTarget(rosa);
 
@@ -9185,6 +9207,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
         giocatoreId: trovato ? String(trovato.id) : String(player.id || ''),
         giocatoreNome: trovato?.nome || player.nome,
         quot,
+        moltiplicatoreClausola: effetti.clausolaMoltiplicatore,
         prezzo: quot ? String(parseFloat((quot / 2).toFixed(2))) : "",
       }));
 
@@ -9205,7 +9228,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
   async function salvaTrattativa() {
     if (!form.giocatoreNome) { alert('Seleziona un giocatore'); return; }
     const quot = Number(form.quot);
-    const prezzo = form.tipo === 'clausola' ? valoreClausola(quot) : parseFloat(form.prezzo) || 0;
+    const prezzo = form.tipo === 'clausola' ? valoreClausola(quot, form.moltiplicatoreClausola) : parseFloat(form.prezzo) || 0;
 
     if (form.tipo !== 'clausola') {
       if (prezzo < prezzoMinimo(quot)) {
@@ -9810,7 +9833,6 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
               <option value="tutti">Tutti i tipi</option>
               <option value="cedibile">Cedibile</option>
               <option value="cedibile_prestito">Cedibile (solo in prestito)</option>
-              <option value="cedibile_definitivo">Cedibile (solo a titolo definitivo)</option>
             </select>
           </div>
 
@@ -10086,7 +10108,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                     {[
                       { l: "QUOT.",       v: `${form.quot}M`,                             c: "#f0f0f0" },
                       { l: "OFFERTA MIN", v: `${prezzoMinimo(form.quot)}M`,               c: "#10b981" },
-                      { l: "CLAUSOLA",   v: `${valoreClausola(form.quot)}M`,              c: "#f59e0b" },
+                      { l: "CLAUSOLA",   v: `${valoreClausola(form.quot, form.moltiplicatoreClausola)}M`,              c: "#f59e0b" },
                       { l: "PASS. SESS.", v: `${rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.passaggi_sessione||0}/2`, c: (rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.passaggi_sessione||0)>=2?"#ef4444":(rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.passaggi_sessione||0)>=1?"#f59e0b":"#888" },
                     ].map(({ l, v, c }) => (
                       <div key={l} style={{ background: "#ffffff06", borderRadius: 7, padding: "6px 10px" }}>
@@ -10109,7 +10131,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                           {soloP && <div style={{ fontSize: 10, color: "#f59e0b", marginBottom: 6 }}>⚠️ Giocatore già ceduto in sessione — solo prestiti disponibili (art. 5.6)</div>}
                           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                             {tipi.map(([v, l]) => (
-                              <button key={v} onClick={() => setForm(f => ({ ...f, tipo: v, prezzo: v === 'clausola' ? String(valoreClausola(f.quot)) : f.prezzo }))}
+                              <button key={v} onClick={() => setForm(f => ({ ...f, tipo: v, prezzo: v === 'clausola' ? String(valoreClausola(f.quot, f.moltiplicatoreClausola)) : f.prezzo }))}
                                 style={{ padding: "6px 14px", borderRadius: 999, border: `1px solid ${form.tipo === v ? "#6366f1" : "#ffffff15"}`, background: form.tipo === v ? "#6366f122" : "transparent", color: form.tipo === v ? "#818cf8" : "#888", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                                 {l}
                               </button>
@@ -10124,14 +10146,14 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                   <div style={{ marginBottom: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                     <div>
                       <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>
-                        {form.tipo === 'clausola' ? `PREZZO CLAUSOLA (=${valoreClausola(form.quot)}M)` :
+                        {form.tipo === 'clausola' ? `PREZZO CLAUSOLA (=${valoreClausola(form.quot, form.moltiplicatoreClausola)}M)` :
                          form.tipo === 'prestito_secco' ? `ONEROSO — pagato all’esecuzione del trasferimento (min ${(form.quot*0.1).toFixed(2)}M = 10%Q)` :
                          form.tipo.startsWith('prestito') ? `PREZZO RISCATTO (${(form.quot*0.5).toFixed(1)}–${(form.quot*1.5).toFixed(1)}M)` :
                          `PREZZO (min ${prezzoMinimo(form.quot)}M)`}
                       </div>
                       <input style={inp} type="number" step="0.01"
-                        min={form.tipo === 'clausola' ? valoreClausola(form.quot) : prezzoMinimo(form.quot)}
-                        value={form.prezzo}
+                        min={form.tipo === 'clausola' ? valoreClausola(form.quot, form.moltiplicatoreClausola) : prezzoMinimo(form.quot)}
+                        value={form.tipo === 'clausola' ? valoreClausola(form.quot, form.moltiplicatoreClausola).toFixed(2) : form.prezzo}
                         onChange={e => {
                           if (form.tipo === 'clausola') return;
                           setForm(f => ({ ...f, prezzo: e.target.value }));
@@ -10257,7 +10279,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                     )}
                     {(() => {
                       const bonusTot = form.bonusRows.reduce((sum, r) => sum + (Number(r.valore_mln) || 0), 0);
-                      const prezzoBase = form.tipo === 'clausola' ? valoreClausola(Number(form.quot || 0)) : Number(form.prezzo || 0);
+                      const prezzoBase = form.tipo === 'clausola' ? valoreClausola(form.quot, form.moltiplicatoreClausola) : Number(form.prezzo || 0);
                       if (!prezzoBase && !bonusTot) return null;
                       return (
                         <div style={{ marginTop: 8, background: "#10b9810a", border: "1px solid #10b98122", borderRadius: 9, padding: "8px 10px", fontSize: 10, color: "#aaa" }}>
@@ -11903,6 +11925,7 @@ async function eseguiChiamataSvincolato(player, squadra, perVivaio, isAdmin) {
 // RosaVivaiTab. L'unica navigazione resta l'invio effettivo di un'offerta,
 // che deve comunque atterrare sul form di Mercato.
 function GiocatoreAltruiPopup({ team, playerNome, mySquadra, navigate, onClose }) {
+  const [moltiplicatoreClausola, setMoltiplicatoreClausola] = useState(1.75);
   const isDesktop = useIsDesktop();
   const [player, setPlayer] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -11913,8 +11936,9 @@ function GiocatoreAltruiPopup({ team, playerNome, mySquadra, navigate, onClose }
 
   useEffect(() => {
     let cancelled = false;
-    getRosa(team.name).then(rows => {
+    Promise.all([getRosa(team.name), getEffettiInvestimenti(team.name)]).then(([rows, effetti]) => {
       if (cancelled) return;
+      setMoltiplicatoreClausola(effetti.clausolaMoltiplicatore);
       setPlayer((rows || []).find(r => r.nome === playerNome) || null);
       setLoading(false);
     });
@@ -12044,7 +12068,7 @@ function GiocatoreAltruiPopup({ team, playerNome, mySquadra, navigate, onClose }
           <div style={{ fontSize: 10, color: "#818cf8" }}>MANDA OFFERTA — ti reindirizzerà a Mercato</div>
           {[
             { val: 'cessione', label: '💰 Acquisto diretto', desc: `Min ${(player.quot/2).toFixed(1)}M` },
-            { val: 'clausola', label: '⚡ Clausola rescissoria', desc: `${(player.quot*1.75).toFixed(1)}M` },
+            { val: 'clausola', label: '⚡ Clausola rescissoria', desc: `${valoreClausola(player.quot, moltiplicatoreClausola).toFixed(2)}M` },
             { val: 'prestito', label: '🔄 Proponi prestito', desc: '50–150% Q come costo di riscatto' },
           ].map(opt => (
             <button key={opt.val} onClick={() => setOfferMode(opt.val)}
@@ -12819,7 +12843,7 @@ function ModificaRosePage({ teams, onRefresh, isAdmin = true }) {
   async function handleApplicaQuotazioni() {
     if (!anteprima?.length) return;
     const daApplicare = anteprima.filter(p => p.delta !== 0);
-    if (!window.confirm(`Applicare le nuove quotazioni a ${daApplicare.length} giocatori?\n\nQuesto aggiornerà quot, stip (Q/5) e clausola (Q×1.75) per ogni giocatore modificato.\n\nL'operazione è irreversibile.`)) return;
+    if (!window.confirm(`Applicare le nuove quotazioni a ${daApplicare.length} giocatori?\n\nQuesto aggiornerà quot, stip (Q/5) e clausola secondo gli investimenti attivi per ogni giocatore modificato.\n\nL'operazione è irreversibile.`)) return;
     setApplicando(true);
     try {
       const n = await applicaAggiornamentoQuote(daApplicare, tipoAggiornamento);
@@ -12926,7 +12950,7 @@ function ModificaRosePage({ teams, onRefresh, isAdmin = true }) {
         <div onClick={() => setImportQuote(v => !v)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", cursor: "pointer" }}>
           <div>
             <div style={{ fontSize: 11, fontWeight: 700, color: "#f59e0b", letterSpacing: "0.08em" }}>📊 AGGIORNAMENTO QUOTAZIONI DA EXCEL (art. 4.6/4.7)</div>
-            <div style={{ fontSize: 10, color: "#555", marginTop: 2 }}>01/06 e 01/08 — importa il listone, l'app aggiorna quot + stip (Q/5) + clausola (Q×1.75)</div>
+            <div style={{ fontSize: 10, color: "#555", marginTop: 2 }}>01/06 e 01/08 — importa il listone, l'app aggiorna quot + stip (Q/5) + clausola secondo gli investimenti attivi</div>
           </div>
           <span style={{ color: "#555" }}>{importQuote ? "▲" : "▼"}</span>
         </div>
@@ -14637,7 +14661,7 @@ function AdminControlRoomPage({ teams }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#888', letterSpacing: '0.1em' }}>📅 TASSA SETTIMANALE</div>
-                  <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>Domenica {status.domenica} · Art. 7.1</div>
+                  <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>Domenica {status.domenica} · Applicazione manuale 23:00–23:59</div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <button
@@ -14708,7 +14732,7 @@ function AdminControlRoomPage({ teams }) {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 10 }}>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 700, color: '#888', letterSpacing: '0.1em' }}>💰 STIPENDI MENSILI</div>
-                  <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>Mese: {status.meseISO} · 1° del mese alle 9:00 · Art. 4.4</div>
+                  <div style={{ fontSize: 11, color: '#555', marginTop: 4 }}>Mese: {status.meseISO} · Applicazione manuale il 1° del mese · Art. 4.4</div>
                 </div>
                 <button
                   onClick={() => runBulk(applicaStipendioATutti, 'Stipendi mensili a tutti')}
@@ -14848,7 +14872,7 @@ function AdminControlRoomPage({ teams }) {
                     runBulk(() => applicaIscrizioneATutti({ force: true, stagione: STAGIONE_CR }), 'Iscrizione campionato a tutti');
                   }}
                   disabled={isBusy || Number(STAGIONE_CR.slice(0,4))>=2027} style={{ padding: '7px 16px', borderRadius: 9, border: '1px solid #ef444430', background: '#ef444410', color: '#f87171', fontSize: 12, fontWeight: 700 }}>🏁 Applica iscrizione 30M (solo fino al 2026-27)</button>
-                <button onClick={() => runBulk(async () => { const r = await applicaQuoteAutomatiche({ data: new Date() }); return [...(r.iscrizioni||[]), ...(r.sync||[])]; }, 'Sincronizza quote automatiche')} disabled={isBusy} style={{ padding: '7px 16px', borderRadius: 9, border: '1px solid #10b98130', background: '#10b98110', color: '#10b981', fontSize: 12, fontWeight: 700 }}>🔄 Sync quote</button>
+                <button onClick={() => runBulk(sincronizzaQuoteStagione, 'Sincronizza stato quote')} disabled={isBusy} style={{ padding: '7px 16px', borderRadius: 9, border: '1px solid #10b98130', background: '#10b98110', color: '#10b981', fontSize: 12, fontWeight: 700 }}>🔄 Sync quote</button>
               </div>
 
               <div style={{ height: 1, background: '#ffffff10', margin: '4px 0' }} />
@@ -17841,12 +17865,8 @@ function AppInner() {
       }
 
       try {
-        const q = await applicaQuoteAutomatiche();
-        if (q.iscrizioni?.filter(x => x.ok).length) {
-          console.log(`Iscrizioni campionato auto: ${q.iscrizioni.filter(x => x.ok).length} squadre`);
-        }
-        if (q.errori?.length) console.warn('Errori quote auto:', q.errori);
-        if (q.sync?.length || q.iscrizioni?.filter(x => x.ok).length) {
+        const aggiornamenti = await sincronizzaQuoteStagione();
+        if (aggiornamenti.length) {
           getSquadre().then(data => { if (data) setSquadreDB(data); });
         }
       } catch (e) {
