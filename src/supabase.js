@@ -395,8 +395,10 @@ export async function updateGiocatore(id, fields) {
 // ─── Badge "cedibile" (puramente informativo, nessuna validazione di
 // regolamento: comunica agli altri presidenti che un giocatore è sul
 // mercato, come già facevano a voce/su WhatsApp) ────────────────────────────
-const CEDIBILE_STATI_VALIDI = ['cedibile', 'cedibile_prestito', 'cedibile_definitivo'];
+const CEDIBILE_STATI_VALIDI = ['cedibile', 'cedibile_prestito'];
+export const normalizzaCedibilita = stato => stato === 'cedibile_definitivo' ? 'cedibile' : stato;
 export async function impostaCedibile(giocatoreId, stato, richiesta = null) {
+  stato = normalizzaCedibilita(stato);
   if (stato && !CEDIBILE_STATI_VALIDI.includes(stato)) throw new Error('Stato cedibile non valido.');
   const { error } = await supabase.from('rosa').update({
     cedibile_stato: stato || null,
@@ -3557,8 +3559,9 @@ function _inRangeDateTime(date, start, end) {
   return date >= start && date <= end;
 }
 export function isFinestraInvestimentiEstiva(date = new Date()) {
-  const start = stagioneStartYear(date);
-  return _inRangeDateTime(date, new Date(start, 7, 1, 9, 0, 0, 0), new Date(start, 8, 21, 23, 59, 59, 999));
+  const anno = Number(new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', year: 'numeric' }).format(date));
+  // Roma è in ora legale in entrambe le date.
+  return date >= new Date(`${anno}-08-01T09:00:00+02:00`) && date < new Date(`${anno}-09-21T00:00:00+02:00`);
 }
 export function isFinestraInvestimentiInvernale(date = new Date()) {
   const y = date.getFullYear();
@@ -3721,8 +3724,36 @@ export async function acquistaInvestimento({ squadra, nome, categoria, costo, st
       throw new Error('Investimenti invernali consentiti solo dal 24/12 al 31/12.');
     }
     if (!isInvernale && !isFinestraInvestimentiEstiva(now)) {
-      throw new Error('Investimenti estivi consentiti solo dal 01/08 alle 09:00 al 21/09 alle 23:59.');
+      throw new Error('Investimenti estivi consentiti solo dal 01/08 alle 09:00 al 20/09 alle 23:59.');
     }
+  }
+
+  const numeroGiocatori = {
+    'Scouting Estero': 1,
+    'Scommessa Rendimento': 2,
+    'Centro Giovani U21': 1,
+    'Rientro in Grande': 1,
+  }[nome];
+  if (numeroGiocatori) {
+    const nomi = note.split(',').map(valore => valore.trim()).filter(Boolean);
+    const nomiNormalizzati = new Set(nomi.map(valore => valore.toLocaleLowerCase('it-IT')));
+    if (nomi.length !== numeroGiocatori || nomiNormalizzati.size !== numeroGiocatori) {
+      throw new Error(numeroGiocatori === 2 ? 'Inserisci due giocatori distinti, separati da una virgola.' : 'Inserisci il nome di un solo giocatore.');
+    }
+    if (nome === 'Scommessa Rendimento') {
+      const { data: rosa, error } = await supabase.from('rosa').select('nome').eq('squadra', squadra).eq('in_vivaio', false);
+      if (error) throw error;
+      const nomiRosa = new Map((rosa || []).map(p => [p.nome.trim().toLocaleLowerCase('it-IT'), p.nome]));
+      if (nomi.some(valore => !nomiRosa.has(valore.toLocaleLowerCase('it-IT')))) {
+        throw new Error('Entrambi i giocatori devono essere nella tua prima squadra. Usa i nomi che compaiono nella Rosa.');
+      }
+      note = nomi.map(valore => nomiRosa.get(valore.toLocaleLowerCase('it-IT'))).join(', ');
+    } else {
+      note = nomi[0];
+    }
+  }
+  if (nome === 'Re del Girone di Ritorno' && (!Number.isInteger(dati.punti?.prima) || Math.abs(dati.punti.prima) > 999999999)) {
+    throw new Error('Inserisci i punti in classifica dopo la 19ª giornata.');
   }
 
   const invStagione = await _getInvestimentiStagione(squadra, stagione);
@@ -4061,35 +4092,12 @@ export async function registraVotoRientroInvestimento(id, squadra, indice, voto,
   if (updErr) throw updErr;
 }
 
-// "Re del Girone di Ritorno": 2 box (punti alla 19ª giornata, punti finali di stagione).
-// Se finali - prima >= soglia (8), paga importo (10M) una tantum a fine anno.
-export async function registraPuntiGironeRitorno(id, squadra, campo, valore, soglia, importo) {
-  const { data: inv, error } = await supabase.from('investimenti').select('dati, valore_accumulato').eq('id', id).single();
+// Consente di completare gli investimenti già acquistati senza il dato della 19ª.
+export async function registraPuntiPrimaGironeRitorno(id, punti) {
+  const { error } = await supabase.rpc('registra_punti_prima_girone_ritorno', {
+    p_investimento: String(id), p_punti: punti,
+  });
   if (error) throw error;
-  const dati = inv?.dati || {};
-  const punti = dati.punti || {};
-  const valoreNum = (valore === '' || valore === null || valore === undefined) ? null : Number(valore);
-  const nuoviPunti = { ...punti, [campo]: valoreNum };
-  const traguardi = dati.traguardi || {};
-  const delta = (nuoviPunti.prima != null && nuoviPunti.finali != null) ? nuoviPunti.finali - nuoviPunti.prima : null;
-  const nuovoRaggiunto = delta != null && delta >= soglia;
-  const eraRaggiunto = !!traguardi.default;
-  const tracker = Array.isArray(dati.tracker) ? dati.tracker : [];
-  tracker.push({ tipo: 'punti_girone_ritorno', nota: `${campo === 'prima' ? 'Punti alla 19ª' : 'Punti finali'}: ${valoreNum ?? '—'}${nuovoRaggiunto ? ` → +${importo}M` : ''}`, data: new Date().toISOString() });
-  const update = { dati: { ...dati, punti: nuoviPunti, traguardi: { ...traguardi, default: nuovoRaggiunto }, tracker } };
-  if (nuovoRaggiunto !== eraRaggiunto) {
-    const deltaBil = nuovoRaggiunto ? importo : -importo;
-    update.valore_accumulato = parseFloat((Number(inv.valore_accumulato || 0) + deltaBil).toFixed(2));
-    const { data: sq } = await supabase.from('squadre').select('bilancio').eq('name', squadra).single();
-    await supabase.from('squadre').update({ bilancio: parseFloat((Number(sq?.bilancio || 0) + deltaBil).toFixed(2)) }).eq('name', squadra);
-    await supabase.from('movimenti').insert(
-      deltaBil >= 0
-        ? { squadra, descrizione: `Investimento: Re del Girone di Ritorno`, entrata: Math.abs(deltaBil), data: new Date().toISOString().slice(0, 10) }
-        : { squadra, descrizione: `Storno: Re del Girone di Ritorno`, uscita: Math.abs(deltaBil), data: new Date().toISOString().slice(0, 10) }
-    );
-  }
-  const { error: updErr } = await supabase.from('investimenti').update(update).eq('id', id);
-  if (updErr) throw updErr;
 }
 
 // ─── SPONSOR ─────────────────────────────────────────────────────────────────
@@ -4297,7 +4305,7 @@ export async function applicaIscrizioneCampionato(squadra, opts = {}) {
   }
   const scadenza = getScadenzaIscrizioneCampionato(now);
   if (!opts.force && now < scadenza) {
-    throw new Error(`L'iscrizione campionato si applica automaticamente dal 31/07 alle 23:59 (${stagione}).`);
+    throw new Error(`L'iscrizione campionato è applicabile dagli admin dal 31/07 alle 23:59 (${stagione}).`);
   }
 
   const oggi = isoDateLocal(now);
@@ -4326,7 +4334,7 @@ export async function applicaIscrizioneCampionato(squadra, opts = {}) {
 
   await supabase.from('movimenti').insert({
     squadra,
-    descrizione: `Iscrizione campionato ${stagione} (automatica 31/07)` ,
+    descrizione: `Iscrizione campionato ${stagione} (applicata dagli admin)` ,
     uscita: IMPORTO_ISCRIZIONE_CAMPIONATO_MLN,
     data: oggi,
   });
@@ -4403,25 +4411,6 @@ export async function investiEuroExtra(squadra, euroAggiuntivi, opts = {}) {
   });
   await sendTelegramNotification('euro_extra_investiti', { squadra, euro, mln: mlnGuadagnati });
   return mlnGuadagnati;
-}
-
-// Ritira budget extra: resta disponibile perché già presente nel sito, ma non è nella sezione quota 1.1-1.3.
-export async function ritiraBudgetExtra(squadra) {
-  const { data: sq } = await supabase.from('squadre').select('bilancio, mln_extra, euro_investiti').eq('name', squadra).single();
-  if (!sq || !sq.mln_extra || sq.mln_extra <= 0) throw new Error('Nessun budget extra da ritirare');
-
-  const costoRitiro = parseFloat((sq.mln_extra * 2).toFixed(2));
-  if (sq.bilancio < costoRitiro) throw new Error(`Bilancio insufficiente: servono ${costoRitiro}M per ritirare ${sq.mln_extra}M`);
-
-  const oggi = isoDateLocal(new Date());
-  const nuovoBilancio = parseFloat((sq.bilancio - costoRitiro + sq.mln_extra).toFixed(2));
-
-  await supabase.from('squadre').update({ bilancio: nuovoBilancio, mln_extra: 0 }).eq('name', squadra);
-  await supabase.from('movimenti').insert([
-    { squadra, descrizione: `Ritiro budget extra (rimborso ${sq.mln_extra}M)`, entrata: sq.mln_extra, data: oggi },
-    { squadra, descrizione: `Costo ritiro budget extra (2× = ${costoRitiro}M)`, uscita: costoRitiro, data: oggi },
-  ]);
-  return { nuovoBilancio, costoRitiro, rimborso: sq.mln_extra };
 }
 
 // Correzione manuale admin dei campi budget extra (euro investiti stagione, euro
@@ -4547,7 +4536,7 @@ export async function sincronizzaQuoteStagione(opts = {}) {
   return results;
 }
 
-// Auto-applica iscrizione 30M a TUTTE le squadre dal 31/07 alle 23:59
+// Applica manualmente l’iscrizione da 30M a tutte le squadre.
 export async function applicaIscrizioneATutti(opts = {}) {
   const now = opts.data ? new Date(opts.data) : new Date();
   const stagione = opts.stagione || getStagioneQuota(now);
@@ -4556,7 +4545,7 @@ export async function applicaIscrizioneATutti(opts = {}) {
     return [];
   }
   if (!opts.force && now < getScadenzaIscrizioneCampionato(now)) {
-    throw new Error(`L'iscrizione campionato ${stagione} si applica automaticamente dal 31/07 alle 23:59.`);
+    throw new Error(`L'iscrizione campionato ${stagione} è applicabile dagli admin dal 31/07 alle 23:59.`);
   }
   if (!opts.skipSync) await sincronizzaQuoteStagione({ data: now, stagione, biennio: opts.biennio });
 
@@ -4671,19 +4660,6 @@ export async function ripulisciDuplicatiIscrizione(stagione = getStagioneQuota()
   }
   return results;
 }
-
-export async function applicaQuoteAutomatiche(opts = {}) {
-  const now = opts.data ? new Date(opts.data) : new Date();
-  const results = { sync: [], iscrizioni: [], errori: [] };
-  try { results.sync = await sincronizzaQuoteStagione({ data: now }); }
-  catch(e) { results.errori.push(e.message); }
-  if (now >= getScadenzaIscrizioneCampionato(now)) {
-    try { results.iscrizioni = await applicaIscrizioneATutti({ data: now, force: true, skipSync: true }); }
-    catch(e) { results.errori.push(e.message); }
-  }
-  return results;
-}
-
 
 // ─── ADMIN CONTROL ROOM ───────────────────────────────────────────────────────
 
