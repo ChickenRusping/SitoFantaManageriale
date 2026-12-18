@@ -297,7 +297,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   getAnteprimaPianoIscrizione, salvaPianoIscrizione, applicaPianoIscrizione, getPianiIscrizione, getRicompreDisponibili, esercitaRicompra, getProssimaAperturaMercato,
   getNotizie, insertNotizia, updateNotizia, deleteNotizia, togglePinnata, toggleReaction, uploadNotiziaImmagine, subscribeNotizie,
   getCommenti, insertCommento, updateCommento, deleteCommento, subscribeCommenti,
-  calcolaStatoTrattativaMercato, getDestinatarioTrattativa, rispondiTrattativaMercato,
+  calcolaStatoTrattativaMercato, getDestinatarioTrattativa, turnoSanzionabileTrattativa, rispondiTrattativaMercato,
   // Contratti
   aggiornaContrattiAnnuali, confermRinnovoBiennale, finestraRinnoviAperta, finestraSimulazioneStipendi,
   // Admin Control Room
@@ -9899,7 +9899,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
               </div>
             );
           })}
-          <div style={{ fontSize: 9, color: "#555", marginTop: 2 }}>Penalità complessive: 1M dopo 24h · 3M dopo 48h · 5M dopo 72h. Dopo 96h, l’acquirente ha 24h per decidere se acquistare a metà quotazione.</div>
+          <div style={{ fontSize: 9, color: "#555", marginTop: 2 }}>Se il proprietario tarda a rispondere, la multa è di 1M dopo 24h, 3M complessivi dopo 48h e 5M dopo 72h. Dopo 96h, l’acquirente ha 24h per decidere se acquistare a metà quotazione.</div>
         </div>
       )}
 
@@ -10322,7 +10322,8 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                     })
                     .map(t => {
                     const hLeft = hoursLeft(t.deadline_risposta);
-                    const urgente = hLeft <= 6;
+                    const sanzionabile = turnoSanzionabileTrattativa(t);
+                    const urgente = sanzionabile && hLeft <= 6;
                     const daTeam = teams.find(x => x.name === t.da_squadra);
                     const aTeam  = teams.find(x => x.name === t.a_squadra);
                     const squadraCheDeveRispondere = getDestinatarioTrattativa(t);
@@ -10401,8 +10402,8 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                         })()}
 
                         <div onClick={e => e.stopPropagation()} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, width: "100%" }}>
-                          {/* Countdown risposta 24h (art. 5.3) */}
-                          <div style={{ minWidth: 140 }}>
+                          {/* Countdown per i turni soggetti all'art. 5.3 */}
+                          {sanzionabile && <div style={{ minWidth: 140 }}>
                             <div style={{ fontSize: 10, color: urgente ? "#ef4444" : "#555" }}>
                               {hLeft > 0 ? `⏱ Prima scadenza tra circa ${hLeft}h` : "⏱ Primo termine trascorso"}
                             </div>
@@ -10417,7 +10418,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                                 </div>
                               );
                             })()}
-                          </div>
+                          </div>}
                           {canRispondi && (
                             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 6 }}>
                               <div className="trattativa-actions">
@@ -13693,7 +13694,7 @@ function riepilogoOffertaAdmin(offerta, movimenti, adesso, contabilitàDisponibi
   const scadenza = opzione ? Date.parse(offerta.opzione_53_scade_at) : scadenzaRisposta;
   const multaRegistrata = Number(offerta.penalta_applicata || 0);
   const addebitato = movimenti.reduce((somma, movimento) => somma + Number(movimento.uscita || 0), 0);
-  const esente = Boolean(offerta.offerta_spontanea);
+  const esente = inAttesa && !turnoSanzionabileTrattativa(offerta);
   const avvisi = [];
   const margineCronMs = 5 * 60000;
   const passate = adesso - scadenzaRisposta;
@@ -13721,9 +13722,12 @@ function riepilogoOffertaAdmin(offerta, movimenti, adesso, contabilitàDisponibi
       const nelTurno = movimenti.filter(m => Date.parse(m.created_at) >= inizioTurno);
       const alDestinatario = nelTurno.filter(m => m.squadra === risposta)
         .reduce((somma, m) => somma + Number(m.uscita || 0), 0);
-      if (nelTurno.some(m => m.squadra !== risposta)) avvisi.push('Addebito del turno a un’altra squadra');
-      if (multaRegistrata > alDestinatario + 0.005) avvisi.push('Addebito del turno mancante o insufficiente');
-      if (alDestinatario > multaRegistrata + 0.005) avvisi.push('Addebito del turno superiore alla multa registrata');
+      if (esente && (multaRegistrata > 0 || nelTurno.length > 0)) avvisi.push('Addebito da verificare su un turno esente');
+      if (!esente) {
+        if (nelTurno.some(m => m.squadra !== risposta)) avvisi.push('Addebito del turno a un’altra squadra');
+        if (multaRegistrata > alDestinatario + 0.005) avvisi.push('Addebito del turno mancante o insufficiente');
+        if (alDestinatario > multaRegistrata + 0.005) avvisi.push('Addebito del turno superiore alla multa registrata');
+      }
     } else if (multaRegistrata > addebitato + 0.005) {
       avvisi.push('Multa senza addebito associato per ID');
     }
