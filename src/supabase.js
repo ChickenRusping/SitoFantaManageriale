@@ -1178,6 +1178,11 @@ export function getDestinatarioTrattativa(t) {
   return t.risposta_da || (t.stato === 'controproposta' || t.offerta_spontanea ? t.da_squadra : t.a_squadra);
 }
 
+export function turnoSanzionabileTrattativa(t) {
+  return Boolean(t.da_squadra && t.a_squadra && t.da_squadra !== t.a_squadra &&
+    getDestinatarioTrattativa(t) === t.a_squadra);
+}
+
 export async function rispondiTrattativaMercato(t, azione, prezzo = null) {
   const { data, error } = await supabase.rpc('mercato_risposta', {
     p_id: t.id, p_azione: azione, p_aggiornata_at: t.updated_at ?? null, p_prezzo: prezzo,
@@ -7331,10 +7336,11 @@ export function calcolaStatoTrattativaMercato(trattativa) {
   const h = (now - deadline) / 3600000 + 24;
   const clausolaAttivabile = !trattativa.opzione_53_scade_at &&
     (Number(trattativa.n_rifiuti || 0) >= 2 || now - primaOfferta >= 48 * 3600000);
-  const penaltaMln = trattativa.offerta_spontanea ? 0 : Number(trattativa.penalta_applicata || 0);
+  const sanzionabile = turnoSanzionabileTrattativa(trattativa);
+  const penaltaMln = sanzionabile ? Number(trattativa.penalta_applicata || 0) : 0;
   let urgenza = 'ok';
   let messaggio = `Risposta entro ${_fmtH(24-h)}`;
-  if (trattativa.offerta_spontanea && h >= 24) messaggio = 'In attesa di risposta';
+  if (!sanzionabile) messaggio = 'In attesa di risposta · turno esente';
   else if (h >= 96) { urgenza = 'scaduta'; messaggio = 'Termine di risposta trascorso'; }
   else if (h >= 24) {
     urgenza = h < 48 ? 'warn1' : h < 72 ? 'warn3' : 'warn5';
