@@ -290,7 +290,7 @@ import { IconHome, IconShield, IconTrophy, IconMarket, IconMore, IconAdmin, Icon
 import { ProgressBar } from "./components/ui/ProgressBar.jsx";
 import { HeroSurface } from "./components/ui/Surface.jsx";
 import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, normalizzaCedibilita, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, isFinestraInvestimentiEstiva, isFinestraInvestimentiInvernale, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiPrimaGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
-  getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, sincronizzaQuoteStagione, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaTop5Aggiornamenti, calcolaGraduatorieStipendi, calcolaAnteprimaAggiornamentoQuote, TERMINE_CESSIONE_RIBASSO, applicaAggiornamentoQuote, applicaTop5Rialzo, applicaTop5Ribasso, isFinestraRibasso, getStatoAggiornamentoStipendi, getAggiornamenti, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
+  getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, sincronizzaQuoteStagione, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaGraduatorieStipendi, calcolaAnteprimaAggiornamentoQuote, TERMINE_CESSIONE_RIBASSO, applicaAggiornamentoQuote, getPannelloStipendiGennaio, decidiStipendioGennaio, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
   // Nuove funzioni mercato
   getListone, importListoneDaExcel, aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento, getStoricoQuotazioni, getConflittiListone,
   getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, verificaRiscattiCondizionati, getLabelBonus,
@@ -4713,7 +4713,7 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
       <h2 style={{ fontSize:13, color:"#f59e0b", marginBottom:6 }}>Simulazione stipendi del 1° gennaio</h2>
       <p style={{ fontSize:11, color:"#aaa", marginBottom:12 }}>
         Prova le scelte sulle quotazioni attuali. Le selezioni valgono solo in questa schermata.
-        L’aggiornamento ufficiale parte il 1° gennaio alle 08:00, dopo gli stipendi di dicembre e l’accredito dello stadio.
+        Dal 1° gennaio alle 08:00, dopo gli stipendi di dicembre e l’accredito dello stadio, i rialzi certi vengono applicati automaticamente.
       </p>
       <div style={{ background:"#ffffff06", borderRadius:10, padding:"10px 12px", marginBottom:16 }}>
         <div aria-live="polite" aria-atomic="true">
@@ -4776,156 +4776,130 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
   );
 }
 
-function AggiornamentoStipendiSection({ team, rosaPlayers, isAdmin, mySquadra, onRefresh }) {
-  const [dati, setDati] = useState(null); // { rialzi, ribassi, rialziInSospeso, ribassiInSospeso, ... }
-  const [storico, setStorico] = useState([]);
-  const [stato, setStato] = useState(null);
-  const [errore, setErrore] = useState(null);
-  const [loading, setLoading] = useState(false);
+function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
   const [saving, setSaving] = useState(null);
   const [open, setOpen] = useState(false);
-
+  const [erroreScelta, setErroreScelta] = useState("");
   const puoDecidere = isAdmin || mySquadra === team.name;
-  const finestraRibasso = isFinestraRibasso(new Date(), STAGIONE_CORRENTE);
-  // Periodo di aggiornamento: visibile sempre a gennaio, o se ci sono rinnovi pending
-  const hasDaCedere = rosaPlayers.some(p => p.da_cedere);
-  const ora = new Date();
-  const isGennaio = ora.getMonth() === 0; // gennaio
-
-  const caricaDati = useCallback(async () => {
-    setLoading(true);
-    setErrore(null);
-    try {
-      const [top5, stor, nuovoStato] = await withStartupDeadline(Promise.all([
-        calcolaTop5Aggiornamenti(team.name, STAGIONE_CORRENTE, STRICT_READ),
-        getAggiornamenti(team.name, STAGIONE_CORRENTE),
-        getStatoAggiornamentoStipendi(team.name, STAGIONE_CORRENTE),
-      ]));
-      setDati(top5);
-      setStorico(stor);
-      setStato(nuovoStato);
-    } catch (error) {
-      console.warn('Aggiornamento stipendi:', error);
-      setErrore('Impossibile caricare l’aggiornamento degli stipendi.');
-    } finally { setLoading(false); }
-  }, [team.name]);
+  const mese = Number(new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', month: 'numeric' }).format(new Date()));
+  const visibile = puoDecidere && mese <= 5;
+  const load = useCallback(read => read(() => getPannelloStipendiGennaio(team.name)), [team.name]);
+  const { data: dati, error: errore, refresh: ricarica } = usePageData(1, load, open && visibile);
+  const pianificaRicarica = useDebouncedAsyncTrigger(ricarica);
+  const applicatiPrima = useRef(new Set());
 
   useEffect(() => {
-    if (open) caricaDati();
-  }, [open, caricaDati]);
+    if (!open || !visibile) return;
+    const aggiorna = () => { if (!document.hidden) pianificaRicarica(); };
+    const timer = setInterval(aggiorna, 60000);
+    document.addEventListener('visibilitychange', aggiorna);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', aggiorna);
+    };
+  }, [open, visibile, pianificaRicarica]);
 
-  async function handleRialzo(p) {
-    if (!puoDecidere || !stato?.aperto || saving !== null) return;
+  useEffect(() => {
+    if (!dati) return;
+    const ids = new Set(dati.rialziApplicati.map(r => r.giocatore_id));
+    const rosaDaAggiornare = [...ids].some(id => !applicatiPrima.current.has(id));
+    applicatiPrima.current = ids;
+    if (rosaDaAggiornare) {
+      cacheInvalidate('rosa_' + team.name);
+      cacheInvalidate('rosa_light_' + team.name);
+      onRefresh?.();
+    }
+  }, [dati, onRefresh, team.name]);
+
+  async function decidi(p, applica) {
+    if (!dati?.aperto || saving !== null) return;
+    if (p.tipo === 'ribasso') {
+      if (!dati.finestraRibasso || !p.ribasso_consentito) return;
+      if (applica && !window.confirm(`Ridurre ${p.nome} a Q${p.quot_reale} (stip. ${Number(p.stipendio_nuovo).toFixed(2)}M)?`)) return;
+    }
     setSaving(p.id);
+    setErroreScelta("");
     try {
-      await applicaTop5Rialzo(p.id, team.name, STAGIONE_CORRENTE);
-      await caricaDati();
-      if (onRefresh) onRefresh();
-    } catch(e) { alert(e.message); }
-    finally { setSaving(null); }
+      const risultato = await decidiStipendioGennaio(team.name, p.id, p.tipo, applica);
+      await ricarica();
+      if (risultato.ridotto) {
+        cacheInvalidate('rosa_' + team.name);
+        cacheInvalidate('rosa_light_' + team.name);
+        onRefresh?.();
+      }
+      if (risultato.deveCedere) {
+        alert(`${p.nome} deve essere venduto o svincolato ${TERMINE_CESSIONE_RIBASSO}.`);
+      }
+    } catch (e) {
+      setErroreScelta(e.message);
+      await ricarica();
+    } finally { setSaving(null); }
   }
 
-  async function handleRibasso(p, ridurre) {
-    if (!puoDecidere || !stato?.aperto || !finestraRibasso || !p.ribassoConsentito || saving !== null) return;
-    if (ridurre && !window.confirm(`Ridurre ${p.nome} a Q${p.quot_reale} (stip. ${p.stipNuovo.toFixed(2)}M)?`)) return;
-    setSaving(p.id);
-    try {
-      const { deveCedere } = await applicaTop5Ribasso(p.id, team.name, ridurre, STAGIONE_CORRENTE);
-      if (deveCedere) alert(`⚠️ ${p.nome} (${p.anni}aa) deve essere venduto o svincolato ${TERMINE_CESSIONE_RIBASSO}.`);
-      await caricaDati();
-      if (onRefresh) onRefresh();
-    } catch(e) { alert(e.message); }
-    finally { setSaving(null); }
-  }
-
-  // Mostra la sezione solo a gennaio o se ci sono rinnovi pending
-  if (!isGennaio && !hasDaCedere && storico.length === 0) return null;
+  if (!visibile) return null;
+  const graduatoria = dati?.graduatoria || EMPTY_ROWS;
+  const rialzi = graduatoria.filter(p => p.tipo === 'rialzo' && !p.da_scegliere);
+  const rialziInSospeso = graduatoria.filter(p => p.tipo === 'rialzo' && p.da_scegliere);
+  const ribassi = graduatoria.filter(p => p.tipo === 'ribasso');
+  const rialziApplicati = dati?.rialziApplicati || EMPTY_ROWS;
+  const testoPiccolo = { fontSize: 11, color: "#aaa" };
+  const pulsante = { padding: "5px 12px", borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer" };
 
   return (
-    <div style={{ background: "#f59e0b08", border: "1.5px solid #f59e0b25", borderRadius: 14, overflow: "hidden" }}>
-      <div onClick={() => setOpen(v => !v)} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", cursor: "pointer" }}>
-        <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#f59e0b", letterSpacing: "0.08em" }}>
-            📈 AGGIORNAMENTO STIPENDI 01/01 (art. 4.5)
-          </div>
-          <div style={{ fontSize: 10, color: "#555", marginTop: 2 }}>
-            {stato?.aperto && finestraRibasso
-              ? "⏳ FINESTRA RIBASSI APERTA — entro 05/01 ore 20:00"
-              : isGennaio ? "Gennaio — verifica i top-5 incrementi/decrementi della tua rosa"
-              : "Storico rinnovi stagione"}
-          </div>
-        </div>
-        <span style={{ color: "#555" }}>{open ? "▲" : "▼"}</span>
-      </div>
-
+    <section style={{ background: "#f59e0b08", border: "1.5px solid #f59e0b25", borderRadius: 14, overflow: "hidden" }}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)}
+        style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "transparent", border: 0, color: "#f59e0b", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
+        <span>📈 AGGIORNAMENTO STIPENDI 01/01 (art. 4.5)</span>
+        <span aria-hidden="true">{open ? "▲" : "▼"}</span>
+      </button>
       {open && (
-        <div style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 14 }}>
-          {loading ? (
-            <div style={{ fontSize: 12, color: "#555" }}>Calcolo in corso...</div>
-          ) : errore ? (
-            <div role="alert" style={{ fontSize:12, color:"#f87171" }}>
-              {errore} <button type="button" onClick={caricaDati}>Riprova</button>
-            </div>
-          ) : dati ? (
+        <div style={{ padding: "0 16px 16px", display: "grid", gap: 12 }}>
+          {errore ? (
+            <p role="alert" style={testoPiccolo}>
+              Impossibile caricare l’aggiornamento degli stipendi. <button type="button" onClick={ricarica}>Riprova</button>
+            </p>
+          ) : !dati ? (
+            <p role="status" style={testoPiccolo}>Calcolo in corso…</p>
+          ) : (
             <>
-              {!stato?.aperto && (
-                <p style={{ fontSize:11, color:"#aaa" }}>
-                  {stato?.raggiuntaApertura
-                    ? `In attesa di ${[!stato.stipendi && "pagamento degli stipendi di dicembre", !stato.stadio && "accredito dei ricavi dello stadio"].filter(Boolean).join(" e ")}.`
-                    : "L’aggiornamento parte il 1° gennaio alle 08:00, ora italiana."}
-                  {" "}<button type="button" onClick={caricaDati}>Aggiorna stato</button>
+              {erroreScelta && <p role="alert" style={{ ...testoPiccolo, color: "#fca5a5" }}>{erroreScelta}</p>}
+              {!dati.aperto && (
+                <p role="status" style={testoPiccolo}>
+                  {dati.raggiuntaApertura
+                    ? `Rialzi e ribassi sospesi in attesa di ${[!dati.stipendi && "pagamento degli stipendi di dicembre", !dati.stadio && "accredito dei ricavi dello stadio"].filter(Boolean).join(" e ")}.`
+                    : "L’aggiornamento si apre il 1° gennaio alle 08:00, ora italiana."}
+                  {" "}<button type="button" onClick={ricarica}>Aggiorna stato</button>
                 </p>
               )}
-              {/* TOP 5 RIALZI — obbligatorio */}
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#f97316", letterSpacing: "0.07em", marginBottom: 8 }}>
-                  📈 TOP 5 INCREMENTI DELLA TUA ROSA — RINNOVO OBBLIGATORIO
-                </div>
-                <div style={{ fontSize: 10, color: "#555", marginBottom: 8 }}>
-                  Per i cinque maggiori incrementi il presidente deve applicare la nuova quotazione e il relativo stipendio.
-                </div>
-                {dati.rialzi.length === 0 && dati.rialziInSospeso.length === 0 ? (
-                  <div style={{ fontSize: 11, color: "#444", fontStyle: "italic" }}>Nessun incremento rilevato per questa squadra.</div>
-                ) : dati.rialzi.map(p => {
-                  const gia = storico.find(s => s.giocatore_id === p.id && s.tipo === 'rialzo');
-                  return (
-                    <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 0", borderBottom: "1px solid #ffffff08", flexWrap: "wrap" }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: gia ? "#10b981" : "#f0f0f0" }}>
-                          {gia ? "✅ " : ""}{p.nome}
-                          <span style={{ fontSize: 10, color: "#888", marginLeft: 6 }}>{p.anni}aa</span>
-                        </div>
-                        <div style={{ fontSize: 10, color: "#888" }}>
-                          Q {p.quot} → Q {p.quot_reale}
-                          <span style={{ color: "#10b981", marginLeft: 4 }}>Δ+{p.delta}</span>
-                          · Nuovo stip: {p.stipNuovo.toFixed(2)}M
-                        </div>
-                      </div>
-                      {gia ? (
-                        <Badge color="#10b981">+{gia.nuovo_stip}M applicato</Badge>
-                      ) : puoDecidere && stato?.aperto ? (
-                        <button onClick={() => handleRialzo(p)} disabled={saving !== null}
-                          style={{ padding: "5px 12px", borderRadius: 6, border: "none", background: "#f9731622", color: "#f97316", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                          {saving === p.id ? "..." : "↑ Applica"}
-                        </button>
-                      ) : <Badge color="#f59e0b">Da aggiornare</Badge>}
-                    </div>
-                  );
-                })}
-                {dati.rialziInSospeso.length > 0 && (
-                  <div style={{ marginTop: 8, background: "#f9731608", border: "1px solid #f9731625", borderRadius: 10, padding: "10px 12px" }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: "#f97316", marginBottom: 6 }}>
-                      ⚖️ PAREGGIO — {dati.rialziInSospeso.length} giocatori a pari incremento per {dati.postiRialziLiberi} post{dati.postiRialziLiberi === 1 ? "o" : "i"}. La scelta spetta al presidente.
-                    </div>
-                    {dati.rialziInSospeso.map(p => (
-                      <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "6px 0", flexWrap: "wrap" }}>
-                        <div style={{ flex: 1, fontSize: 12, color: "#f0f0f0" }}>
-                          {p.nome} <span style={{ fontSize: 10, color: "#888" }}>{p.anni}aa · Δ+{p.delta} · Q{p.quot}→Q{p.quot_reale}</span>
-                        </div>
-                        {puoDecidere && stato?.aperto && (
-                          <button onClick={() => handleRialzo(p)} disabled={saving !== null}
-                            style={{ padding: "5px 12px", borderRadius: 6, border: "none", background: "#f9731622", color: "#f97316", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                            {saving === p.id ? "..." : "✓ Scegli lui"}
+                <h3 style={{ fontSize: 12, color: "#f59e0b", marginBottom: 8 }}>Rialzi obbligatori</h3>
+                {rialziApplicati.map(p => (
+                  <div key={p.giocatore_id} style={{ padding: "6px 0", borderBottom: "1px solid #ffffff08", fontSize: 12 }}>
+                    <b>{p.nome}</b> · Q {p.quot_prima} → {p.quot_dopo} · {Number(p.nuovo_stip).toFixed(2)}M
+                    {" "}<Badge color="#10b981">Applicato</Badge>
+                  </div>
+                ))}
+                {rialzi.map(p => (
+                  <div key={p.id} style={{ padding: "6px 0", borderBottom: "1px solid #ffffff08", fontSize: 12 }}>
+                    <b>{p.nome}</b> · Q {p.quot} → {p.quot_reale} · {Number(p.stipendio_nuovo).toFixed(2)}M
+                    {" "}<Badge color="#f59e0b">{dati.aperto ? "In attesa del cron" : "Sospeso"}</Badge>
+                  </div>
+                ))}
+                {!rialzi.length && !rialziInSospeso.length && !rialziApplicati.length && (
+                  <p style={testoPiccolo}>Nessun rialzo previsto per questa squadra.</p>
+                )}
+                {rialziInSospeso.length > 0 && (
+                  <div style={{ marginTop: 8, padding: "8px 10px", border: "1px solid #f59e0b35", borderRadius: 9 }}>
+                    <p style={{ ...testoPiccolo, color: "#fbbf24" }}>
+                      Pari merito · il presidente sceglie {rialziInSospeso[0].posti_liberi} su {rialziInSospeso.length}.
+                    </p>
+                    {rialziInSospeso.map(p => (
+                      <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "5px 0", fontSize: 12 }}>
+                        <span><b>{p.nome}</b> · Q {p.quot} → {p.quot_reale}</span>
+                        {dati.aperto && (
+                          <button type="button" disabled={saving !== null} onClick={() => decidi(p, true)}
+                            style={{ ...pulsante, background: "#f59e0b25", color: "#fbbf24", border: 0 }}>
+                            Scegli
                           </button>
                         )}
                       </div>
@@ -4934,102 +4908,45 @@ function AggiornamentoStipendiSection({ team, rosaPlayers, isAdmin, mySquadra, o
                 )}
               </div>
 
-              <div style={{ height: 1, background: "#ffffff10" }} />
-
-              {/* TOP 5 RIBASSI — facoltativo entro 05/01 */}
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#10b981", letterSpacing: "0.07em", marginBottom: 8 }}>
-                  📉 TOP 5 DECREMENTI DELLA TUA ROSA — RIBASSO FACOLTATIVO (entro 05/01 ore 20:00)
-                </div>
-                <div style={{ fontSize: 10, color: "#555", marginBottom: 8 }}>
-                  {finestraRibasso
-                    ? "⏳ Finestra aperta. Se non riduci, la quotazione resta quella attuale."
-                    : "Finestra chiusa — disponibile dal 01/01 al 05/01 ore 20:00"}
-                </div>
-                {dati.ribassi.length === 0 && dati.ribassiInSospeso.length === 0 ? (
-                  <div style={{ fontSize: 11, color: "#444", fontStyle: "italic" }}>Nessun decremento rilevato per questa squadra.</div>
-                ) : dati.ribassi.map(p => {
-                  const gia = storico.find(s => s.giocatore_id === p.id && s.tipo === 'ribasso');
-                  const senzaObbligo = p.anni >= 31;
-                  const deveCedere = p.obbligoCessione;
-                  return (
-                    <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "flex-start", padding: "8px 0", borderBottom: "1px solid #ffffff08", flexWrap: "wrap" }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: gia ? "#10b981" : "#f0f0f0" }}>
-                          {gia ? "✅ " : ""}{p.nome}
-                          <span style={{ fontSize: 10, color: "#888", marginLeft: 6 }}>{p.anni}aa</span>
-                          {deveCedere && !gia && <Badge color="#f59e0b">22–30 anni · obbligo di cessione o svincolo</Badge>}
-                          {senzaObbligo && <Badge color="#10b981">31+ — nessun obbligo</Badge>}
-                        </div>
-                        <div style={{ fontSize: 10, color: "#888" }}>
-                          Q attuale: {p.quot} · Q reale: {p.quot_reale}
-                          <span style={{ color: "#ef4444", marginLeft: 4 }}>Δ{p.delta}</span>
-                          · Stip attuale: {Number(p.stip).toFixed(2)}M
-                        </div>
-                      </div>
-                      {gia ? (
-                        gia.tipo === 'ribasso' && gia.quot_dopo !== gia.quot_prima ? (
-                          <Badge color="#10b981">{gia.nuovo_stip}M applicato{gia.note?.includes('cedere') ? ' · da cedere' : ''}</Badge>
-                        ) : <Badge color="#555">Non ridotto</Badge>
-                      ) : !p.ribassoConsentito ? (
-                        <Badge color="#aaa">Ribasso vietato per gli Under 21</Badge>
-                      ) : puoDecidere && stato?.aperto && finestraRibasso ? (
-                        <div style={{ display: "flex", gap: 6 }}>
-                          <button onClick={() => handleRibasso(p, true)} disabled={saving !== null}
-                            style={{ padding: "5px 12px", borderRadius: 6, border: "none", background: "#10b98122", color: "#10b981", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                            {saving === p.id ? "..." : "↓ Riduci"}
-                          </button>
-                          <button onClick={() => handleRibasso(p, false)} disabled={saving !== null}
-                            style={{ padding: "5px 12px", borderRadius: 6, border: "1px solid #ffffff18", background: "transparent", color: "#888", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                            ✕ Non ridurre
-                          </button>
-                        </div>
-                      ) : !finestraRibasso ? (
-                        <span style={{ fontSize: 9, color: "#444" }}>Finestra chiusa</span>
-                      ) : null}
-                    </div>
-                  );
-                })}
-                {dati.ribassiInSospeso.length > 0 && (
-                  <div style={{ marginTop: 8, background: "#10b98108", border: "1px solid #10b98125", borderRadius: 10, padding: "10px 12px" }}>
-                    <div style={{ fontSize: 10, fontWeight: 700, color: "#10b981", marginBottom: 6 }}>
-                      ⚖️ PAREGGIO — {dati.ribassiInSospeso.length} giocatori a pari decremento per {dati.postiRibassiLiberi} post{dati.postiRibassiLiberi === 1 ? "o" : "i"} residuo, decidi tu quali eventualmente ridurre{!finestraRibasso ? " (finestra chiusa)" : " entro 05/01 ore 20:00"}
-                    </div>
-                    {dati.ribassiInSospeso.map(p => (
-                      <div key={p.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "6px 0", flexWrap: "wrap" }}>
-                        <div style={{ flex: 1, fontSize: 12, color: "#f0f0f0" }}>
-                          {p.nome} <span style={{ fontSize: 10, color: "#888" }}>{p.anni}aa · Δ{p.delta} · Q{p.quot}→Q{p.quot_reale}</span>
-                        </div>
-                        {!p.ribassoConsentito ? <Badge color="#aaa">Ribasso vietato per gli Under 21</Badge> : (
-                          puoDecidere && stato?.aperto && finestraRibasso && (
-                            <button onClick={() => handleRibasso(p, true)} disabled={saving !== null}
-                              style={{ padding: "5px 12px", borderRadius: 6, border: "none", background: "#10b98122", color: "#10b981", fontSize: 10, fontWeight: 700, cursor: "pointer" }}>
-                              {saving === p.id ? "..." : "↓ Riduci"}
-                            </button>
-                          )
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                <h3 style={{ fontSize: 12, color: "#10b981", marginBottom: 8 }}>Ribassi facoltativi · entro il 5 gennaio alle 20:00</h3>
+                {dati.raggiuntaApertura && !dati.finestraRibasso && <p style={testoPiccolo}>Finestra dei ribassi chiusa.</p>}
+                {!ribassi.length && <p style={testoPiccolo}>Nessun ribasso disponibile per questa squadra.</p>}
+                {ribassi.some(p => p.da_scegliere) && (
+                  <p style={testoPiccolo}>Pari merito · puoi scegliere fino a {ribassi.find(p => p.da_scegliere).posti_liberi} tra i giocatori a pari decremento.</p>
                 )}
-              </div>
-
-              {/* Nota regolamento */}
-              <div style={{ background: "#ffffff05", borderRadius: 9, padding: "8px 12px", fontSize: 10, color: "#444", lineHeight: 1.6 }}>
-                <b>Art. 4.5 e 4.5.1.</b> Rialzi obbligatori per i cinque maggiori incrementi. Ribassi facoltativi per i cinque maggiori decrementi,
-                entro il 5 gennaio alle 20:00. Under 21 esclusi dal ribasso. Per i giocatori di 22–30 anni che accettano il ribasso,
-                cessione o svincolo {TERMINE_CESSIONE_RIBASSO}. Dai 31 anni il ribasso è senza obblighi.
-                A parità di variazione sul confine dei cinque posti decide il presidente.
+                {ribassi.map(p => (
+                  <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 0", borderBottom: "1px solid #ffffff08", flexWrap: "wrap" }}>
+                    <div style={{ flex: 1, fontSize: 12 }}>
+                      <b>{p.nome}</b> · {p.anni} anni · Q {p.quot} → {p.quot_reale}
+                      <div style={testoPiccolo}>
+                        {p.da_scegliere && "Pari merito · "}
+                        {p.obbligo_cessione
+                          ? `Se riduci, da cedere o svincolare ${TERMINE_CESSIONE_RIBASSO}.`
+                          : p.ribasso_consentito ? "Ribasso senza obblighi." : "Ribasso vietato fino a 21 anni."}
+                      </div>
+                    </div>
+                    {dati.aperto && dati.finestraRibasso && p.ribasso_consentito && (
+                      <>
+                        <button type="button" disabled={saving !== null} onClick={() => decidi(p, true)}
+                          style={{ ...pulsante, background: "#10b98122", color: "#10b981", border: 0 }}>Riduci</button>
+                        {!p.da_scegliere && (
+                          <button type="button" disabled={saving !== null} onClick={() => decidi(p, false)}
+                            style={{ ...pulsante, background: "transparent", color: "#aaa", border: "1px solid #ffffff18" }}>Non ridurre</button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))}
               </div>
             </>
-          ) : null}
+          )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
-/* ─── FAIR SPENDING SECTION ──────────────────────────────────────────────────── */
 function FairSpendingSection({ isAdmin, movimenti, onRefresh }) {
   const [showDetail, setShowDetail] = useState(false);
   const [override, setOverride]     = useState("");
@@ -5770,7 +5687,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
       {finestraSimulazioneStipendi() ? (
         <SimulazioneStipendiGennaio key={team.name} squadra={team.name} rosaPlayers={rosaPlayers} totaleStipendi={salaryCapUsato} onRefresh={onRefresh} />
       ) : (
-        <AggiornamentoStipendiSection team={team} rosaPlayers={rosaPlayers} isAdmin={isAdmin} mySquadra={mySquadra} onRefresh={onRefresh} />
+        <AggiornamentoStipendiSection key={team.name} team={team} isAdmin={isAdmin} mySquadra={mySquadra} onRefresh={onRefresh} />
       )}
 
       {/* ── 8. CESSIONE O SVINCOLO DOPO IL RIBASSO ── */}
@@ -13148,7 +13065,7 @@ function ModificaRosePage({ teams, onRefresh, isAdmin = true }) {
             {/* Tipo aggiornamento */}
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
               <span style={{ fontSize: 11, color: "#888" }}>Tipo:</span>
-              {["01/06", "01/08", "01/01"].map(t => (
+              {["01/06", "01/08"].map(t => (
                 <button key={t} onClick={() => setTipoAggiornamento(t)}
                   style={{ padding: "4px 12px", borderRadius: 6, border: `1px solid ${tipoAggiornamento===t ? "#f59e0b" : "#ffffff15"}`, background: tipoAggiornamento===t ? "#f59e0b22" : "transparent", color: tipoAggiornamento===t ? "#f59e0b" : "#555", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                   {t}
@@ -13234,11 +13151,6 @@ function ModificaRosePage({ teams, onRefresh, isAdmin = true }) {
                 </div>
 
                 {/* Avviso art. 4.5 */}
-                {tipoAggiornamento === "01/01" && rialziCount > 0 && (
-                  <div style={{ background: "#f59e0b10", border: "1px solid #f59e0b30", borderRadius: 8, padding: "8px 12px", fontSize: 10, color: "#f59e0b" }}>
-                    ⚠️ Aggiornamento 01/01: dopo aver applicato, vai nella tab Finanze di ogni presidente per gestire i top-5 rialzi obbligatori e i ribassi facoltativi (art. 4.5).
-                  </div>
-                )}
               </>
             )}
           </div>
