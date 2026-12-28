@@ -585,6 +585,17 @@ function CedibileBadge({ stato, compact = false }) {
   );
 }
 
+function TrasferimentoAccordatoBadge({ accordo, compact = false }) {
+  if (!accordo) return null;
+  const data = accordo.trasferimento_previsto_il?.split('-').reverse().join('/');
+  return (
+    <Badge color="#60a5fa" title={data ? `Trasferimento previsto dal ${data}` : undefined}
+      style={compact ? { marginLeft: 4, padding: "1px 5px", fontSize: 9 } : { fontSize: 10 }}>
+      Trasferimento accordato{!compact && data ? ` · dal ${data}` : ""}
+    </Badge>
+  );
+}
+
 // Badge di stato giocatore riusati in Rosa (lista mobile + tabella), Listone,
 // Svincolati, Confronta giocatori e nel popup Dettaglio giocatore — stesso
 // linguaggio visivo ovunque per lo stesso significato (nessuna logica qui,
@@ -3334,11 +3345,35 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
   const { refresh: loadAll } = rosterRead;
   const [roster, svincoli, contatori, prestiti, effettiRosa] =
     rosterRead.data || [EMPTY_ROWS, EMPTY_ROWS, null, EMPTY_ROWS, null];
+  const loadTrasferimentiRosa = useCallback(
+    read => read(() => getTrasferimentiDifferiti({ cedente: teamName, ...STRICT_READ })),
+    [teamName],
+  );
+  const trasferimentiRead = usePageData(1, loadTrasferimentiRosa);
+  const trasferimenti = trasferimentiRead.data || EMPTY_ROWS;
+  const accordiPrecedenti = useRef(null);
+  const scheduleTrasferimenti = useDebouncedAsyncTrigger(trasferimentiRead.refresh);
+  useEffect(() => {
+    const aggiorna = () => { if (!document.hidden) scheduleTrasferimenti(); };
+    const timer = setInterval(aggiorna, 60000);
+    document.addEventListener('visibilitychange', aggiorna);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', aggiorna);
+    };
+  }, [scheduleTrasferimenti]);
+
+  function accordoGiocatore(player) {
+    const nome = player.nome.trim().toLowerCase();
+    return trasferimenti.find(t => t.rosa_differita_id != null && String(t.rosa_differita_id) === String(player.id))
+      || trasferimenti.find(t => t.rosa_differita_id == null && t.giocatore?.trim().toLowerCase() === nome);
+  }
+
   const players = (roster || EMPTY_ROWS).filter(p => !p.in_vivaio);
   const vivaio = (roster || EMPTY_ROWS).filter(p => p.in_vivaio).sort((a, b) => Number(b.quot || 0) - Number(a.quot || 0));
   const prestitiCeduti = (prestiti || EMPTY_ROWS).filter(p => p.squadra_originale === teamName);
   const derogaU21 = effettiRosa?.derogaU21 || false;
-  const rosterSources = [rosterRead, desideriRead];
+  const rosterSources = [rosterRead, desideriRead, trasferimentiRead];
   const loading = hasPendingPageData(...rosterSources);
   useLockBodyScroll(Boolean(popup) && !loading);
 
@@ -3351,6 +3386,18 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
     });
     return () => supabase.removeChannel(sub);
   }, [scheduleLoadAll, teamName]);
+
+  useEffect(() => {
+    if (!trasferimentiRead.data) return;
+    const ids = new Set(trasferimentiRead.data.map(t => t.id));
+    const precedente = accordiPrecedenti.current;
+    accordiPrecedenti.current = { teamName, ids };
+    if (precedente?.teamName === teamName && [...precedente.ids].some(id => !ids.has(id))) {
+      cacheInvalidate('rosa_' + teamName);
+      cacheInvalidate('rosa_light_' + teamName);
+      scheduleLoadAll();
+    }
+  }, [teamName, trasferimentiRead.data, scheduleLoadAll]);
 
   const comp = checkRosaCompliance(players, { derogaU21 });
   const roleOrder = ["Por","Dc","Dd","Ds","B","E","M","C","T","W","A","Pc"];
@@ -3701,6 +3748,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                     {fuori&&<FuoriListaBadge compact />}
                     {p.da_cedere&&<DaCedereBadge compact />}
                     {p.cedibile_stato&&<CedibileBadge stato={p.cedibile_stato} compact />}
+                    <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p)} compact />
                     {!fuori&&p.anni>0&&p.anni<=21&&<U21Badge compact />}
                     {!fuori&&p.anni>=31&&<Over31Badge compact />}
                     {p.in_prestito&&<span title={`Prestito${p.squadra_originale ? ` da ${p.squadra_originale}` : ""}${p.scadenza_prestito ? ` · scad. ${p.scadenza_prestito}` : ""}`} style={{ marginLeft:4,fontSize:9,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_condizionato' ? 'PREST. COND.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
@@ -3774,6 +3822,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                           {fuori&&<FuoriListaBadge compact />}
                           {p.da_cedere&&<DaCedereBadge compact />}
                           {p.cedibile_stato&&<CedibileBadge stato={p.cedibile_stato} compact />}
+                          <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p)} compact />
                           {!fuori&&p.anni>0&&p.anni<=21&&<U21Badge compact />}
                           {!fuori&&p.anni>=31&&<Over31Badge compact />}
                           {p.in_prestito&&<span style={{ marginLeft:4,fontSize:8,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_condizionato' ? 'PREST. COND.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
@@ -3869,6 +3918,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
             {popup.player.fuori_lista && <FuoriListaBadge />}
             {popup.player.da_cedere && <DaCedereBadge compact />}
             {popup.player.cedibile_stato && <CedibileBadge stato={popup.player.cedibile_stato} compact />}
+            <TrasferimentoAccordatoBadge accordo={accordoGiocatore(popup.player)} />
             {popup.player.anni>0 && popup.player.anni<=21 && <U21Badge />}
             {popup.player.anni>=31 && <Over31Badge />}
           </div>
@@ -4124,6 +4174,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:12,fontWeight:700,color:na?"#fca5a5":vicino?"#fbbf24":"#e0e0e0" }}>
                     {p.nome}
+                    <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p)} compact />
                     {na && <span style={{ fontSize:8,color:"#ef4444",marginLeft:6,background:"#ef444420",borderRadius:4,padding:"1px 5px" }}>AZIONE RICHIESTA</span>}
                     {!na && vicino && <span style={{ fontSize:8,color:"#f59e0b",marginLeft:6,background:"#f59e0b18",borderRadius:4,padding:"1px 5px" }}>VICINO ALLA SOGLIA</span>}
                   </div>
