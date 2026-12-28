@@ -306,7 +306,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   applicaTassaATutti, annullaTassaATutti, ripulisciAnomalieTasse, ripulisciStoricoTassePrimaDi, applicaStipendioATutti, annullaStipendiATutti, annullaEntrateStadioATutti, getModalitaTassazione, setModalitaTassazione, getControlRoomStatus, aggiornaBudgetExtraSquadra,
   // Extra Control Room
   updateProfile, uploadAvatar,
-  getMercatoOverride, setMercatoOverride, getTrasferimentiDifferiti,
+  getMercatoOverride, setMercatoOverride, getTrasferimentiDifferiti, getPassaggiNelPeriodo,
   applicaMulteFPFTutte, applicaPremiCampionato,
   // Database Fanta import + Rivalità lock
   importDatabaseFanta, getRivalitaLock, setRivalitaLock,
@@ -8989,6 +8989,10 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
   const mySquadra = profile?.squadra;
   const squadraMittente = isAdmin ? (form.squadraMittente || mySquadra) : mySquadra;
   const mercato = getMercatoStatus();
+  const dataPassaggi = mercato.aperto ? now : (mercato.prossima || getProssimaAperturaMercato(now));
+  const passaggiSelezionato = getPassaggiNelPeriodo(
+    rosaTarget.find(p => String(p.id) === String(form.giocatoreId)), dataPassaggi,
+  );
 
   const loadMarketDetails = useCallback(read => Promise.all([
     read(async () => {
@@ -10165,7 +10169,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                       })
                       .map(p => {
                         const rc = getRoleColor(p.ruolo);
-                        const passaggi = Number(p.passaggi_sessione || 0);
+                        const passaggi = getPassaggiNelPeriodo(p, dataPassaggi);
                         return (
                           <button key={p.id} type="button" onClick={() => { onGiocatoreChange(p.id); setShowPlayerPicker(false); }}
                             style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 12px", borderRadius: 12, border: "1px solid #ffffff12", background: "#ffffff06", cursor: "pointer", textAlign: "left" }}>
@@ -10194,7 +10198,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                       { l: "QUOT.",       v: `${form.quot}M`,                             c: "#f0f0f0" },
                       { l: "OFFERTA MIN", v: `${prezzoMinimo(form.quot)}M`,               c: "#10b981" },
                       { l: "CLAUSOLA",   v: `${valoreClausola(form.quot, form.moltiplicatoreClausola)}M`,              c: "#f59e0b" },
-                      { l: "PASS. SESS.", v: `${rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.passaggi_sessione||0}/2`, c: (rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.passaggi_sessione||0)>=2?"#ef4444":(rosaTarget.find(p=>String(p.id)===String(form.giocatoreId))?.passaggi_sessione||0)>=1?"#f59e0b":"#888" },
+                      { l: "PASS. SESS.", v: `${passaggiSelezionato}/2`, c: passaggiSelezionato >= 2 ? "#ef4444" : passaggiSelezionato === 1 ? "#f59e0b" : "#888" },
                     ].map(({ l, v, c }) => (
                       <div key={l} style={{ background: "#ffffff06", borderRadius: 7, padding: "6px 10px" }}>
                         <div style={{ fontSize: 9, color: "#555", letterSpacing: "0.07em" }}>{l}</div>
