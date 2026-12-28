@@ -585,6 +585,45 @@ function CedibileBadge({ stato, compact = false }) {
   );
 }
 
+function accordoGiocatore(player, trasferimenti) {
+  const nome = player.nome.trim().toLowerCase();
+  return trasferimenti.find(t => t.rosa_differita_id != null && String(t.rosa_differita_id) === String(player.id))
+    || trasferimenti.find(t => t.rosa_differita_id == null && t.giocatore?.trim().toLowerCase() === nome);
+}
+
+function useTrasferimentiRosa(cedente, onAccordoChiuso) {
+  const loadTrasferimenti = useCallback(
+    read => read(() => getTrasferimentiDifferiti({ cedente, ...STRICT_READ })),
+    [cedente],
+  );
+  const trasferimentiRead = usePageData(1, loadTrasferimenti);
+  const accordiPrecedenti = useRef(null);
+  const scheduleTrasferimenti = useDebouncedAsyncTrigger(trasferimentiRead.refresh);
+  useEffect(() => {
+    const aggiorna = () => { if (!document.hidden) scheduleTrasferimenti(); };
+    const timer = setInterval(aggiorna, 60000);
+    document.addEventListener('visibilitychange', aggiorna);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', aggiorna);
+    };
+  }, [scheduleTrasferimenti]);
+
+  useEffect(() => {
+    if (!trasferimentiRead.data) return;
+    const ids = new Set(trasferimentiRead.data.map(t => t.id));
+    const precedente = accordiPrecedenti.current;
+    accordiPrecedenti.current = { cedente, ids };
+    if (precedente?.cedente === cedente && [...precedente.ids].some(id => !ids.has(id))) {
+      cacheInvalidate('rosa_' + cedente);
+      cacheInvalidate('rosa_light_' + cedente);
+      onAccordoChiuso();
+    }
+  }, [cedente, trasferimentiRead.data, onAccordoChiuso]);
+
+  return trasferimentiRead;
+}
+
 function TrasferimentoAccordatoBadge({ accordo, compact = false }) {
   if (!accordo) return null;
   const data = accordo.trasferimento_previsto_il?.split('-').reverse().join('/');
@@ -3345,30 +3384,9 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
   const { refresh: loadAll } = rosterRead;
   const [roster, svincoli, contatori, prestiti, effettiRosa] =
     rosterRead.data || [EMPTY_ROWS, EMPTY_ROWS, null, EMPTY_ROWS, null];
-  const loadTrasferimentiRosa = useCallback(
-    read => read(() => getTrasferimentiDifferiti({ cedente: teamName, ...STRICT_READ })),
-    [teamName],
-  );
-  const trasferimentiRead = usePageData(1, loadTrasferimentiRosa);
+  const scheduleLoadAll = useDebouncedAsyncTrigger(loadAll, 300);
+  const trasferimentiRead = useTrasferimentiRosa(teamName, scheduleLoadAll);
   const trasferimenti = trasferimentiRead.data || EMPTY_ROWS;
-  const accordiPrecedenti = useRef(null);
-  const scheduleTrasferimenti = useDebouncedAsyncTrigger(trasferimentiRead.refresh);
-  useEffect(() => {
-    const aggiorna = () => { if (!document.hidden) scheduleTrasferimenti(); };
-    const timer = setInterval(aggiorna, 60000);
-    document.addEventListener('visibilitychange', aggiorna);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', aggiorna);
-    };
-  }, [scheduleTrasferimenti]);
-
-  function accordoGiocatore(player) {
-    const nome = player.nome.trim().toLowerCase();
-    return trasferimenti.find(t => t.rosa_differita_id != null && String(t.rosa_differita_id) === String(player.id))
-      || trasferimenti.find(t => t.rosa_differita_id == null && t.giocatore?.trim().toLowerCase() === nome);
-  }
-
   const players = (roster || EMPTY_ROWS).filter(p => !p.in_vivaio);
   const vivaio = (roster || EMPTY_ROWS).filter(p => p.in_vivaio).sort((a, b) => Number(b.quot || 0) - Number(a.quot || 0));
   const prestitiCeduti = (prestiti || EMPTY_ROWS).filter(p => p.squadra_originale === teamName);
@@ -3377,7 +3395,6 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
   const loading = hasPendingPageData(...rosterSources);
   useLockBodyScroll(Boolean(popup) && !loading);
 
-  const scheduleLoadAll = useDebouncedAsyncTrigger(loadAll, 300);
   useEffect(() => {
     const sub = subscribeRosa(teamName, () => {
       cacheInvalidate('rosa_' + teamName);
@@ -3386,18 +3403,6 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
     });
     return () => supabase.removeChannel(sub);
   }, [scheduleLoadAll, teamName]);
-
-  useEffect(() => {
-    if (!trasferimentiRead.data) return;
-    const ids = new Set(trasferimentiRead.data.map(t => t.id));
-    const precedente = accordiPrecedenti.current;
-    accordiPrecedenti.current = { teamName, ids };
-    if (precedente?.teamName === teamName && [...precedente.ids].some(id => !ids.has(id))) {
-      cacheInvalidate('rosa_' + teamName);
-      cacheInvalidate('rosa_light_' + teamName);
-      scheduleLoadAll();
-    }
-  }, [teamName, trasferimentiRead.data, scheduleLoadAll]);
 
   const comp = checkRosaCompliance(players, { derogaU21 });
   const roleOrder = ["Por","Dc","Dd","Ds","B","E","M","C","T","W","A","Pc"];
@@ -3748,7 +3753,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                     {fuori&&<FuoriListaBadge compact />}
                     {p.da_cedere&&<DaCedereBadge compact />}
                     {p.cedibile_stato&&<CedibileBadge stato={p.cedibile_stato} compact />}
-                    <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p)} compact />
+                    <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p, trasferimenti)} compact />
                     {!fuori&&p.anni>0&&p.anni<=21&&<U21Badge compact />}
                     {!fuori&&p.anni>=31&&<Over31Badge compact />}
                     {p.in_prestito&&<span title={`Prestito${p.squadra_originale ? ` da ${p.squadra_originale}` : ""}${p.scadenza_prestito ? ` · scad. ${p.scadenza_prestito}` : ""}`} style={{ marginLeft:4,fontSize:9,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_condizionato' ? 'PREST. COND.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
@@ -3822,7 +3827,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                           {fuori&&<FuoriListaBadge compact />}
                           {p.da_cedere&&<DaCedereBadge compact />}
                           {p.cedibile_stato&&<CedibileBadge stato={p.cedibile_stato} compact />}
-                          <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p)} compact />
+                          <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p, trasferimenti)} compact />
                           {!fuori&&p.anni>0&&p.anni<=21&&<U21Badge compact />}
                           {!fuori&&p.anni>=31&&<Over31Badge compact />}
                           {p.in_prestito&&<span style={{ marginLeft:4,fontSize:8,background:"#6366f122",color:"#a5b4fc",border:"1px solid #6366f144",borderRadius:4,padding:"1px 4px",fontWeight:800 }}>{p.tag_rosa || (p.prestito_tipo === 'prestito_obbligo' ? 'PREST. OBBL.' : p.prestito_tipo === 'prestito_condizionato' ? 'PREST. COND.' : p.prestito_tipo === 'prestito_secco' ? 'PREST. SECCO' : 'PREST. DIR.')}</span>}
@@ -3918,7 +3923,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
             {popup.player.fuori_lista && <FuoriListaBadge />}
             {popup.player.da_cedere && <DaCedereBadge compact />}
             {popup.player.cedibile_stato && <CedibileBadge stato={popup.player.cedibile_stato} compact />}
-            <TrasferimentoAccordatoBadge accordo={accordoGiocatore(popup.player)} />
+            <TrasferimentoAccordatoBadge accordo={accordoGiocatore(popup.player, trasferimenti)} />
             {popup.player.anni>0 && popup.player.anni<=21 && <U21Badge />}
             {popup.player.anni>=31 && <Over31Badge />}
           </div>
@@ -4174,7 +4179,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:12,fontWeight:700,color:na?"#fca5a5":vicino?"#fbbf24":"#e0e0e0" }}>
                     {p.nome}
-                    <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p)} compact />
+                    <TrasferimentoAccordatoBadge accordo={accordoGiocatore(p, trasferimenti)} compact />
                     {na && <span style={{ fontSize:8,color:"#ef4444",marginLeft:6,background:"#ef444420",borderRadius:4,padding:"1px 5px" }}>AZIONE RICHIESTA</span>}
                     {!na && vicino && <span style={{ fontSize:8,color:"#f59e0b",marginLeft:6,background:"#f59e0b18",borderRadius:4,padding:"1px 5px" }}>VICINO ALLA SOGLIA</span>}
                   </div>
@@ -4640,10 +4645,26 @@ function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, im
   );
 }
 
-function SimulazioneStipendiGennaio({ rosaPlayers, totaleStipendi }) {
+function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRefresh }) {
   const [scelte, setScelte] = useState({ rialzi:[], ribassi:[] });
+  const trasferimentiRead = useTrasferimentiRosa(squadra, onRefresh);
+  if (hasPendingPageData(trasferimentiRead)) {
+    return <PageLoading name="Simulazione stipendi di gennaio" code="FINANZE" sources={[trasferimentiRead]} />;
+  }
+
+  const trasferimenti = trasferimentiRead.data;
+  const rosaSimulata = [];
+  let stipendiInUscita = 0;
+  for (const p of rosaPlayers) {
+    if (accordoGiocatore(p, trasferimenti)) {
+      stipendiInUscita += Math.round(calcolaStipCorretto(p.quot, p.anni_contratto, p.anni) * 100);
+    } else {
+      rosaSimulata.push(p);
+    }
+  }
+
   const { rialzi, rialziInSospeso, postiRialziLiberi, ribassi, ribassiInSospeso, postiRibassiLiberi } =
-    calcolaGraduatorieStipendi(rosaPlayers);
+    calcolaGraduatorieStipendi(rosaSimulata);
 
   const rialziScelti = rialziInSospeso.filter(p => scelte.rialzi.includes(p.id)).slice(0, postiRialziLiberi);
   const postiRialziResidui = postiRialziLiberi - rialziScelti.length;
@@ -4671,8 +4692,8 @@ function SimulazioneStipendiGennaio({ rosaPlayers, totaleStipendi }) {
   const risparmio = p => p.ribassoConsentito ? Math.max(0, -variazione(p)) : 0;
   const risparmioMassimo = somma(ribassi.map(risparmio)) +
     somma(ribassiInSospeso.map(risparmio).sort((a, b) => b - a).slice(0, postiRibassiLiberi));
-  const nettoMinimo = rialzoMinimo - risparmioScelte;
-  const nettoMassimo = rialzoMassimo - risparmioScelte;
+  const nettoMinimo = rialzoMinimo - risparmioScelte - stipendiInUscita;
+  const nettoMassimo = rialzoMassimo - risparmioScelte - stipendiInUscita;
   const attuale = Math.round(totaleStipendi * 100);
   const mensileAttuale = Math.round(attuale / 12);
   const totaleMinimo = attuale + nettoMinimo;
@@ -4710,6 +4731,11 @@ function SimulazioneStipendiGennaio({ rosaPlayers, totaleStipendi }) {
             </div>
           </div>
         </div>
+        {rosaSimulata.length < rosaPlayers.length && (
+          <p style={{ color:"#aaa", fontSize:11, marginTop:8 }}>
+            Trasferimenti accordati · {costo(stipendiInUscita)} in meno nel monte stipendi annuo simulato.
+          </p>
+        )}
         {postiRialziResidui > 0 && (
           <p style={{ color:"#aaa", fontSize:11, marginTop:8 }}>Restano {postiRialziResidui} {postiRialziResidui === 1 ? "rialzo obbligatorio da scegliere" : "rialzi obbligatori da scegliere"} tra i giocatori a pari merito.</p>
         )}
@@ -5742,7 +5768,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 
       {/* ── 7. AGGIORNAMENTO STIPENDI 01/01 (art. 4.5) ── */}
       {finestraSimulazioneStipendi() ? (
-        <SimulazioneStipendiGennaio key={team.name} rosaPlayers={rosaPlayers} totaleStipendi={salaryCapUsato} />
+        <SimulazioneStipendiGennaio key={team.name} squadra={team.name} rosaPlayers={rosaPlayers} totaleStipendi={salaryCapUsato} onRefresh={onRefresh} />
       ) : (
         <AggiornamentoStipendiSection team={team} rosaPlayers={rosaPlayers} isAdmin={isAdmin} mySquadra={mySquadra} onRefresh={onRefresh} />
       )}
