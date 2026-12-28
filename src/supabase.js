@@ -7721,8 +7721,12 @@ async function _calcolaScadenzaOfferteLiberoConCoda(primariaTarget) {
 }
 
 // Trasferimenti differiti
-export async function getTrasferimentiDifferiti() {
-  const { data } = await supabase.from('trattative').select('*').eq('stato', 'accettata_differita').order('updated_at', { ascending: false });
+export async function getTrasferimentiDifferiti({ cedente = null, throwOnError = false } = {}) {
+  const campi = cedente ? 'id, giocatore, rosa_differita_id, trasferimento_previsto_il' : '*';
+  const query = supabase.from('trattative').select(campi).eq('stato', 'accettata_differita');
+  if (cedente) query.eq('a_squadra', cedente);
+  const { data, error } = await query.order('updated_at', { ascending: false });
+  if (error && throwOnError) throw error;
   return data || [];
 }
 
