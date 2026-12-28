@@ -1116,6 +1116,7 @@ export async function getTrattative({ throwOnError = false } = {}) {
 }
 
 export async function insertTrattativa(t) {
+  if (t.tipo === 'clausola') throw new Error('Usa Acquista con clausola per eseguire l’acquisto diretto.');
   _validazioneEconomicaTrattativa(t);
   // Le offerte fuori mercato sono ammesse adesso, ma il prestito non può
   // scadere prima (o lo stesso giorno) dell'apertura effettiva del mercato.
@@ -1142,20 +1143,7 @@ export async function insertTrattativa(t) {
     payload.scadenza_prestito = _prossimaScadenzaPrestitoValida(from);
   }
 
-  if (payload.tipo === 'clausola') {
-    const quot = _numero(payload.quot_giocatore ?? payload.quota_giocatore ?? payload.quot, 0);
-    const clausola = await _calcolaClausolaPerSquadra(payload.a_squadra || payload.squadra || '', quot, new Date());
-    if (quot > 0 && Math.abs(_numero(payload.prezzo) - clausola) > 0.01) {
-      throw new Error(`Clausola non valida: deve essere pari alla clausola regolamentare (${clausola.toFixed(2)}M).`);
-    }
-  }
-
-  // "oneroso" non serve a niente fuori dai prestiti con riscatto (diritto/
-  // obbligo): non includerlo per gli altri tipi, così una trattativa normale
-  // (cessione, clausola, prestito secco) non dipende dall'esistenza di quella
-  // colonna. Se anche così la colonna manca ancora (migrazione non applicata)
-  // e serve davvero (diritto/obbligo), ripieghiamo comunque sull'insert senza
-  // il campo piuttosto che bloccare del tutto l'offerta.
+  // L'oneroso riguarda solo i prestiti con riscatto.
   if (!['prestito_diritto', 'prestito_obbligo', 'prestito_condizionato'].includes(payload.tipo)) {
     delete payload.oneroso;
   }
@@ -1190,6 +1178,36 @@ export async function rispondiTrattativaMercato(t, azione, prezzo = null) {
   if (error) throw error;
   if (data?.errore) throw new Error(data.errore);
   return data;
+}
+
+export async function getStatoClausola(rosaId, cedente) {
+  const { data, error } = await supabase.rpc('mercato_stato_clausola', {
+    p_rosa_id: rosaId, p_cedente: cedente,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function acquistaConClausola(rosaId, cedente, condizioni) {
+  const { data, error } = await supabase.rpc('mercato_acquista_clausola', {
+    p_rosa_id: rosaId, p_cedente: cedente,
+    p_prezzo_atteso: condizioni.prezzo, p_differita_attesa: condizioni.differito,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function getCalendarioClausola(lunedi = null) {
+  const { data, error } = await supabase.rpc('mercato_calendario_clausola', { p_lunedi: lunedi });
+  if (error) throw error;
+  return data;
+}
+
+export async function salvaCalendarioClausola({ lunedi, tipo, primaPartita }) {
+  const { error } = await supabase.rpc('mercato_salva_calendario_clausola', {
+    p_lunedi: lunedi, p_tipo: tipo, p_prima_partita: tipo === 'giornata' ? primaPartita : null,
+  });
+  if (error) throw error;
 }
 
 export async function deleteTrattativa(id) {
@@ -1481,6 +1499,7 @@ export async function eseguiTrasferimento(trattativa) {
     if (result?.annullata) throw new Error('Giocatore indisponibile. L’eventuale addebito è stato rimborsato.');
     return result;
   }
+  if (trattativa.tipo === 'clausola') throw new Error('Usa Acquista con clausola per eseguire l’acquisto diretto.');
   const { da_squadra, a_squadra, giocatore, prezzo, tipo, quota_giocatore, quot_giocatore,
           scadenza_prestito, stipendio_a_chi, fuori_mercato, id, oneroso,
           giocatore_scambio } = trattativa;
@@ -1489,11 +1508,10 @@ export async function eseguiTrasferimento(trattativa) {
   const tipoLabel = {
     cessione: "Cessione", prestito_diritto: "Prestito c/Dir.",
     prestito_obbligo: "Prestito c/Obl.", prestito_condizionato: "Prestito c/Obl. Condizionato", prestito_secco: "Prestito Secco",
-    clausola: "Clausola Rescissoria", scambio: "Scambio",
+    scambio: "Scambio",
   };
   const descLabel = tipoLabel[tipo] || tipo;
   const descLabelAcquirente = tipo === 'cessione' ? 'Acquisto'
-    : tipo === 'clausola' ? 'Acquisto clausola'
     : tipo === 'scambio' ? 'Scambio in entrata'
     : descLabel;
   const isPrestito = tipo.startsWith('prestito');
@@ -1529,18 +1547,6 @@ export async function eseguiTrasferimento(trattativa) {
     const scCedente = await _calcolaSalaryCapSquadra(squadraCedente);
     if (scCedente.negativo) {
       throw new Error(`Operazione annullata: ${squadraCedente} ha il salary cap negativo (${scCedente.usato.toFixed(2)}/${scCedente.limite.toFixed(2)}M) e non può completare acquisti finché non rientra in positivo.`);
-    }
-  }
-
-  // Art. 5.5: clausola = 1,75×Q e solo dopo due rifiuti/controfferte o 48h.
-  if (tipo === 'clausola') {
-    const quotClausola = _numero(quot_giocatore ?? quota_giocatore, 0);
-    const valoreClausola = await _calcolaClausolaPerSquadra(squadraCedente, quotClausola, new Date());
-    if (quotClausola > 0 && Math.abs(_numero(prezzo) - valoreClausola) > 0.01) {
-      throw new Error(`Clausola non valida: valore richiesto ${valoreClausola.toFixed(2)}M.`);
-    }
-    if (!_isClausolaAttivabile(trattativa)) {
-      throw new Error('Clausola non ancora attivabile: servono due rifiuti/controfferte o 48 ore dalla prima offerta.');
     }
   }
 
@@ -1638,16 +1644,10 @@ export async function eseguiTrasferimento(trattativa) {
     }
   }
 
-  // ── 2c. Bonus pendenti di un precedente acquisto di questo giocatore da
-  // parte del cedente. Un prestito non cambia davvero la proprietà, quindi i
-  // bonus restano attivi e verranno controllati normalmente. Una cessione a
-  // titolo definitivo li liquida al 50% forfettario. Una clausola rescissoria
-  // (acquisto unilaterale, non una trattativa negoziata) li fa decadere senza
-  // alcun pagamento, come confermato dalla lega.
+  // Una cessione definitiva liquida al 50% i bonus pendenti del cedente.
   if (!isPrestito) {
     try {
-      if (tipo === 'clausola') await _annullaBonusPendenti(giocatore, squadraCedente);
-      else await _liquidaBonusPendentiAllaRivendita(giocatore, squadraCedente);
+      await _liquidaBonusPendentiAllaRivendita(giocatore, squadraCedente);
     } catch (e) { console.warn('Gestione bonus pendenti alla cessione fallita:', e.message); }
   }
 
@@ -1666,10 +1666,7 @@ export async function eseguiTrasferimento(trattativa) {
   const importoSubito = isPrestitoConRiscatto
     ? parseFloat((Number(oneroso ?? baseOnorario * 0.10)).toFixed(2))
     : prezzo;
-  // Art. 5.5.2: nella clausola rescissoria 3/4 vanno al venditore, 1/4 trattenuto.
-  const importoCedente = tipo === 'clausola'
-    ? parseFloat((importoSubito * 3 / 4).toFixed(2))
-    : importoSubito;
+  const importoCedente = importoSubito;
   const importoAcquirente = importoSubito;
 
   // ── 4. Aggiorna bilanci ─────────────────────────────────────────────────────
@@ -1707,16 +1704,6 @@ export async function eseguiTrasferimento(trattativa) {
       data: oggi,
     },
   ]);
-
-  // Per clausola: registra la quota trattenuta (1/4 del valore — art. 5.5.2)
-  if (tipo === 'clausola') {
-    const diff = parseFloat((prezzo - importoCedente).toFixed(2));
-    if (diff > 0) await supabase.from('movimenti').insert({
-      squadra: squadraCedente,
-      descrizione: `Ritenuta clausola rescissoria (1/4): ${giocatore}`,
-      entrata: null, uscita: diff, data: oggi,
-    });
-  }
 
   // ── 6. Marca trattativa completata ─────────────────────────────────────────
   await supabase.from('trattative').update({
@@ -2438,14 +2425,6 @@ function _validazioneEconomicaTrattativa(t = {}) {
       throw new Error('Scadenza prestito non valida: deve essere 01/01 o 01/06.');
     }
   }
-}
-
-function _isClausolaAttivabile(t = {}) {
-  const rifiuti = Number(t.n_rifiuti || t.rifiuti || t.controffertate || 0);
-  if (rifiuti >= 2) return true;
-  const start = t.prima_offerta_at || t.created_at || t.data_offerta;
-  if (!start) return false;
-  return (new Date() - new Date(start)) >= 48 * 3600000;
 }
 
 function _inizioGiorno(date = new Date()) {
@@ -7331,11 +7310,8 @@ export function getLabelBonus(tipo) { return _labelBonus(tipo); }
 export function calcolaStatoTrattativaMercato(trattativa) {
   const now = Date.now();
   const base = Date.parse(trattativa.updated_at || trattativa.created_at);
-  const primaOfferta = Date.parse(trattativa.created_at || trattativa.updated_at);
   const deadline = trattativa.deadline_risposta ? Date.parse(trattativa.deadline_risposta) : base + 86400000;
   const h = (now - deadline) / 3600000 + 24;
-  const clausolaAttivabile = !trattativa.opzione_53_scade_at &&
-    (Number(trattativa.n_rifiuti || 0) >= 2 || now - primaOfferta >= 48 * 3600000);
   const sanzionabile = turnoSanzionabileTrattativa(trattativa);
   const penaltaMln = sanzionabile ? Number(trattativa.penalta_applicata || 0) : 0;
   let urgenza = 'ok';
@@ -7346,7 +7322,7 @@ export function calcolaStatoTrattativaMercato(trattativa) {
     urgenza = h < 48 ? 'warn1' : h < 72 ? 'warn3' : 'warn5';
     messaggio = `Multa registrata: ${penaltaMln}M · prossima scadenza tra ${_fmtH((Math.floor(h / 24) + 1) * 24 - h)}`;
   }
-  return { urgenza, penaltaMln, messaggio, clausolaAttivabile, orePassate: h };
+  return { urgenza, penaltaMln, messaggio, orePassate: h };
 }
 
 function _fmtH(h) {
