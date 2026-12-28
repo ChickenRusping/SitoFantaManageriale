@@ -5848,23 +5848,6 @@ function _selezionaTop5ConPareggi(candidatiOrdinati, postiTotali = 5) {
   return { garantiti, inSospeso: alPareggio, postiLiberi };
 }
 
-export async function calcolaTop5Aggiornamenti(squadra, stagione = getStagioneQuota(), { throwOnError = false } = {}) {
-  const { data: rosa, error: erroreRosa } = await supabase
-    .from('rosa')
-    .select('id, nome, anni, ruolo, quot, quot_reale, stip, anni_contratto, clausola, rinnovo_ribasso, da_cedere')
-    .eq('squadra', squadra)
-    .eq('in_vivaio', false);
-  if (erroreRosa && throwOnError) throw erroreRosa;
-
-  if (!rosa?.length) return calcolaGraduatorieStipendi([]);
-
-  // Chi ha già una decisione registrata questa stagione non va riproposto.
-  const { data: decisi, error: erroreDecisioni } = await supabase.from('decisioni_top5')
-    .select('giocatore_id, tipo').eq('squadra', squadra).eq('stagione', stagione);
-  if (erroreDecisioni && throwOnError) throw erroreDecisioni;
-  return calcolaGraduatorieStipendi(rosa, decisi || []);
-}
-
 export function calcolaGraduatorieStipendi(rosa, decisioni = []) {
   const idDecisi = { rialzo: new Set(), ribasso: new Set() };
   for (const d of decisioni) idDecisi[d.tipo]?.add(String(d.giocatore_id));
@@ -5894,160 +5877,20 @@ export function calcolaGraduatorieStipendi(rosa, decisioni = []) {
   return { rialzi, ribassi, rialziInSospeso, ribassiInSospeso, postiRialziLiberi, postiRibassiLiberi };
 }
 
-// Applica il rialzo obbligatorio 01/01: quotazione, stipendio e clausola
-// salgono al valore reale di mercato (quot_reale).
-export async function applicaTop5Rialzo(playerId, squadra, stagione = getStagioneQuota()) {
-  const oggi = new Date().toISOString().slice(0, 10);
-  const p = await verificaSceltaTop5(playerId, squadra, stagione, 'rialzo');
-  const nuovaQuot = Number(p.quot_reale);
-  // Lo stipendio segue la nuova quotazione ma mantiene il moltiplicatore
-  // dell'anno di contratto attuale (art. 4.8), non solo la base Q/5.
-  const nuovoStip = _calcolaStipCorretto(nuovaQuot, p.anni_contratto, p.anni);
-  const nuovaClausola = await _calcolaClausolaPerSquadra(squadra, nuovaQuot);
-
-  const { data: aggiornato, error: erroreRosa } = await supabase.from('rosa').update({
-    quot: nuovaQuot,
-    quot_precedente: p.quot,
-    stip: nuovoStip,
-    stip_originale: nuovoStip,
-    clausola: nuovaClausola,
-  }).eq('id', playerId).eq('squadra', squadra).eq('quot', p.quot).eq('quot_reale', nuovaQuot)
-    .select('id').maybeSingle();
-  if (erroreRosa) throw erroreRosa;
-  if (!aggiornato) throw new Error('La rosa o la quotazione sono cambiate. Aggiorna la lista e riprova.');
-
-  const { error: erroreStorico } = await supabase.from('aggiornamenti_stipendi').upsert({
-    squadra, giocatore_id: playerId, nome: p.nome,
-    quot_prima: p.quot, quot_dopo: nuovaQuot,
-    delta: parseFloat((nuovaQuot - Number(p.quot)).toFixed(2)),
-    tipo: 'rialzo', rinnovo_effettuato: true,
-    nuovo_stip: nuovoStip, data_aggiornamento: oggi, stagione,
-  }, { onConflict: 'stagione,giocatore_id' });
-  if (erroreStorico) throw erroreStorico;
-
-  const { error: erroreDecisione } = await supabase.from('decisioni_top5').upsert({
-    squadra, giocatore_id: playerId, stagione, tipo: 'rialzo', esito: 'applicato', data: oggi,
-  }, { onConflict: 'giocatore_id,stagione,tipo' });
-
-  if (erroreDecisione) throw erroreDecisione;
-  return { nuovaQuot, nuovoStip, nuovaClausola };
-}
-
 export const TERMINE_CESSIONE_RIBASSO = "entro il calcio d’inizio della prima partita della stagione successiva";
 
-// Applica (o rifiuta) il ribasso opzionale 01/01 (entro 05/01 alle 20:00).
-// Se il presidente riduce: quotazione, stipendio e clausola scendono al valore
-// reale di mercato (esattamente come il rialzo), e per 22-30 anni scatta
-// l'obbligo di cessione (da_cedere). Se NON riduce: nulla cambia (quotazione
-// resta quella vecchia) — si registra solo la decisione per non riproporla.
-// Gli Under 21 possono apparire in graduatoria ma non possono essere ridotti.
-export async function applicaTop5Ribasso(playerId, squadra, ridurre, stagione = getStagioneQuota()) {
-  const p = await verificaSceltaTop5(playerId, squadra, stagione, 'ribasso', ridurre);
-
-  const oggi = new Date().toISOString().slice(0, 10);
-
-  if (!ridurre) {
-    const { error } = await supabase.from('decisioni_top5').upsert({
-      squadra, giocatore_id: playerId, stagione, tipo: 'ribasso', esito: 'rifiutato', data: oggi,
-    }, { onConflict: 'giocatore_id,stagione,tipo' });
-    if (error) throw error;
-    return { ridotto: false };
-  }
-
-  const nuovaQuot = Number(p.quot_reale);
-  // Lo stipendio segue la nuova quotazione ma mantiene il moltiplicatore
-  // dell'anno di contratto attuale (art. 4.8), non solo la base Q/5.
-  const nuovoStip = _calcolaStipCorretto(nuovaQuot, p.anni_contratto, p.anni);
-  const nuovaClausola = await _calcolaClausolaPerSquadra(squadra, nuovaQuot);
-  const deveCedere = p.obbligoCessione;
-
-  const { data: aggiornato, error: erroreRosa } = await supabase.from('rosa').update({
-    quot: nuovaQuot,
-    quot_precedente: p.quot,
-    stip: nuovoStip,
-    clausola: nuovaClausola,
-    rinnovo_ribasso: true,
-    da_cedere: deveCedere,
-    data_rinnovo_ribasso: oggi,
-  }).eq('id', playerId).eq('squadra', squadra).eq('quot', p.quot).eq('quot_reale', nuovaQuot)
-    .select('id').maybeSingle();
-  if (erroreRosa) throw erroreRosa;
-  if (!aggiornato) throw new Error('La rosa o la quotazione sono cambiate. Aggiorna la lista e riprova.');
-
-  const { error: erroreStorico } = await supabase.from('aggiornamenti_stipendi').upsert({
-    squadra, giocatore_id: playerId, nome: p.nome,
-    quot_prima: p.quot, quot_dopo: nuovaQuot,
-    delta: parseFloat((nuovaQuot - Number(p.quot)).toFixed(2)),
-    tipo: 'ribasso', rinnovo_effettuato: true,
-    nuovo_stip: nuovoStip, data_aggiornamento: oggi, stagione,
-    note: deveCedere ? `Da cedere o svincolare ${TERMINE_CESSIONE_RIBASSO}` : '31 anni o più, nessun obbligo',
-  }, { onConflict: 'stagione,giocatore_id' });
-  if (erroreStorico) throw erroreStorico;
-
-  const { error: erroreDecisione } = await supabase.from('decisioni_top5').upsert({
-    squadra, giocatore_id: playerId, stagione, tipo: 'ribasso', esito: 'applicato', data: oggi,
-  }, { onConflict: 'giocatore_id,stagione,tipo' });
-
-  if (erroreDecisione) throw erroreDecisione;
-  return { ridotto: true, nuovaQuot, nuovoStip, deveCedere };
+export async function getPannelloStipendiGennaio(squadra) {
+  const { data, error } = await supabase.rpc('stipendi_gennaio_pannello', { p_squadra: squadra });
+  if (error) throw error;
+  return data;
 }
 
-function dateAggiornamentoStipendi(stagione) {
-  const anno = _stagioneStartFromLabel(stagione) + 1;
-  return {
-    apertura: new Date(`${anno}-01-01T08:00:00+01:00`),
-    fineRibassi: new Date(`${anno}-01-05T20:00:00+01:00`),
-    dicembre: `${anno - 1}-12`,
-    gennaio: `${anno}-01`,
-  };
-}
-
-export function isFinestraRibasso(data = new Date(), stagione = getStagioneQuota(data)) {
-  const { apertura, fineRibassi } = dateAggiornamentoStipendi(stagione);
-  return data >= apertura && data < fineRibassi;
-}
-
-export async function getStatoAggiornamentoStipendi(squadra, stagione = getStagioneQuota(), data = new Date()) {
-  const { apertura, dicembre, gennaio } = dateAggiornamentoStipendi(stagione);
-  const raggiuntaApertura = data >= apertura;
-  if (!raggiuntaApertura) return { raggiuntaApertura, aperto: false };
-
-  const movimenti = await getMovimenti(squadra, { dataMin: `${dicembre}-01` });
-  const stipendi = (movimenti || []).some(m =>
-    isPagamentoStipendiDescrizione(m.descrizione) && (
-      m.data?.startsWith(dicembre) ||
-      (m.data?.startsWith(gennaio) &&
-        (m.descrizione?.includes(dicembre) || /dicembre/i.test(m.descrizione || '')))
-    )
-  );
-  const stadio = (movimenti || []).some(m => m.data?.startsWith(gennaio) && isEntrateStadioDescrizione(m.descrizione));
-  return { raggiuntaApertura, stipendi, stadio, aperto: stipendi && stadio };
-}
-
-async function verificaSceltaTop5(playerId, squadra, stagione, tipo, applica = true) {
-  if (tipo === 'ribasso' && !isFinestraRibasso(new Date(), stagione)) {
-    throw new Error('I ribassi si scelgono dal 1° gennaio alle 08:00 al 5 gennaio alle 20:00, ora italiana.');
-  }
-  const stato = await getStatoAggiornamentoStipendi(squadra, stagione);
-  if (!stato.aperto) throw new Error('Attendiamo le 08:00 del 1° gennaio, il pagamento degli stipendi di dicembre e l’accredito dei ricavi dello stadio.');
-
-  const dati = await calcolaTop5Aggiornamenti(squadra, stagione, { throwOnError: true });
-  const opzioni = tipo === 'rialzo' ? [...dati.rialzi, ...dati.rialziInSospeso] :
-    [...dati.ribassi, ...(applica ? dati.ribassiInSospeso : [])];
-  const giocatore = opzioni.find(p => String(p.id) === String(playerId));
-  if (!giocatore) throw new Error('Il giocatore non rientra più nelle scelte disponibili. Aggiorna la lista.');
-  if (tipo === 'ribasso' && !giocatore.ribassoConsentito) {
-    throw new Error('Il ribasso non è consentito per gli Under 21.');
-  }
-  return giocatore;
-}
-
-// Carica storico aggiornamenti per una squadra
-export async function getAggiornamenti(squadra, stagione = getStagioneQuota()) {
-  const { data } = await supabase.from('aggiornamenti_stipendi')
-    .select('*').eq('squadra', squadra).eq('stagione', stagione)
-    .order('data_aggiornamento', { ascending: false });
-  return data || [];
+export async function decidiStipendioGennaio(squadra, giocatoreId, tipo, applica) {
+  const { data, error } = await supabase.rpc('stipendi_gennaio_decidi', {
+    p_squadra: squadra, p_id: giocatoreId, p_tipo: tipo, p_applica: applica,
+  });
+  if (error) throw error;
+  return data;
 }
 
 // ─── AGGIORNAMENTO QUOTAZIONI DA EXCEL (art. 4.6/4.7) ────────────────────────
@@ -8321,7 +8164,7 @@ export async function importDatabaseFanta(rows, stagione = getStagioneQuota()) {
 
 // ─── AGGIORNAMENTI PERIODICI DATABASE ────────────────────────────────────────
 // (l'aggiornamento 01/01 non ha più un tipo di import dedicato: vedi
-// calcolaTop5Aggiornamenti/applicaTop5Rialzo/applicaTop5Ribasso più sopra,
+// getPannelloStipendiGennaio e decidiStipendioGennaio più sopra,
 // calcolate per squadra invece che su un unico top-5 di lega)
 
 // Applica aggiornamento 01/06 o 01/08:
