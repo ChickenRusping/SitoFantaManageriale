@@ -298,6 +298,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   getNotizie, insertNotizia, updateNotizia, deleteNotizia, togglePinnata, toggleReaction, uploadNotiziaImmagine, subscribeNotizie,
   getCommenti, insertCommento, updateCommento, deleteCommento, subscribeCommenti,
   calcolaStatoTrattativaMercato, getDestinatarioTrattativa, turnoSanzionabileTrattativa, rispondiTrattativaMercato,
+  getStatoClausola, acquistaConClausola, getCalendarioClausola, salvaCalendarioClausola,
   // Contratti
   aggiornaContrattiAnnuali, confermRinnovoBiennale, finestraRinnoviAperta, finestraSimulazioneStipendi,
   // Admin Control Room
@@ -4077,7 +4078,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
             </div>
           ):(
             <div style={{ display:"flex",flexDirection:"column",gap:10 }}>
-              <div style={{ fontSize:10,color:"#818cf8" }}>MANDA OFFERTA — ti reindirizzerà a Mercato</div>
+              <div style={{ fontSize:10,color:"#818cf8" }}>SCEGLI UN’OPERAZIONE DI MERCATO</div>
               {[
                 {val:'cessione',label:'💰 Acquisto diretto',desc:`Min ${(popup.player.quot/2).toFixed(1)}M`},
                 {val:'clausola',label:'⚡ Clausola rescissoria',desc:`${valoreClausola(popup.player.quot, effettiRosa?.clausolaMoltiplicatore).toFixed(2)}M`},
@@ -4091,7 +4092,7 @@ Stipendio: ${stipPromozione.toFixed(2)}M`))return;
               ))}
               <button onClick={()=>{setPopup(null);navigate(`/mercato?player=${encodeURIComponent(popup.player.nome)}&squadra=${encodeURIComponent(team.name)}&tipo=${offerMode}&quot=${popup.player.quot}`);}}
                 style={{ padding:"9px",borderRadius:9,border:"none",background:"linear-gradient(135deg,#6366f1,#a855f7)",color:"#fff",fontSize:12,fontWeight:700,cursor:"pointer" }}>
-                → Vai a Mercato
+                {offerMode === 'clausola' ? 'Verifica clausola →' : 'Vai a Mercato →'}
               </button>
             </div>
           )}
@@ -8810,6 +8811,83 @@ function ComparePlayersPage({ teams }) {
   );
 }
 
+function AcquistoClausola({ rosaId, cedente, giocatore, onAcquistato }) {
+  const [stato, setStato] = useState(null);
+  const [verifica, setVerifica] = useState(0);
+  const [occupato, setOccupato] = useState(false);
+  const [errore, setErrore] = useState("");
+
+  useEffect(() => {
+    let attivo = true;
+    setStato(null);
+    getStatoClausola(rosaId, cedente).then(condizioni => {
+      if (attivo) setStato(condizioni);
+    }).catch(e => {
+      if (attivo) setErrore(e.message);
+    });
+    return () => { attivo = false; };
+  }, [rosaId, cedente, verifica]);
+
+  function aggiorna() {
+    setErrore("");
+    setVerifica(v => v + 1);
+  }
+
+  async function conferma() {
+    if (!stato?.attivabile || occupato) return;
+    const prezzo = Number(stato.prezzo).toFixed(2);
+    const incasso = Number(stato.incassoCedente).toFixed(2);
+    const tempi = stato.differito
+      ? `Paghi subito. Il giocatore si trasferisce e ${cedente} incassa alla riapertura del mercato.`
+      : `Il trasferimento e l’incasso di ${cedente} avvengono subito.`;
+    if (!window.confirm(`Acquistare ${giocatore} tramite clausola per ${prezzo} M?\n\n${tempi} Al cedente spettano ${incasso} M.`)) return;
+
+    setOccupato(true);
+    try {
+      const risultato = await acquistaConClausola(rosaId, cedente, stato);
+      onAcquistato(risultato);
+    } catch (e) {
+      setStato(null);
+      setErrore(e.message);
+    } finally {
+      setOccupato(false);
+    }
+  }
+
+  return (
+    <div style={{ border: "1px solid #f59e0b35", background: "#f59e0b0a", borderRadius: 12, padding: 14 }}>
+      <div style={{ color: "#fbbf24", fontSize: 13, fontWeight: 800, marginBottom: 8 }}>Clausola rescissoria</div>
+      {!stato && !errore && <p role="status" style={{ fontSize: 12, color: "#aaa" }}>Verifica delle condizioni…</p>}
+      {errore && <p role="alert" style={{ fontSize: 12, color: "#fca5a5" }}>{errore}</p>}
+      {stato?.prezzo != null && (
+        <p style={{ fontSize: 12, margin: "0 0 8px" }}>
+          <b>{Number(stato.prezzo).toFixed(2)} M</b> da pagare · <b>{Number(stato.incassoCedente).toFixed(2)} M</b> al cedente
+        </p>
+      )}
+      {stato?.motivo && <p style={{ fontSize: 12, color: "#fcd34d" }}>{stato.motivo}</p>}
+      {stato?.attivabile && (
+        <p style={{ fontSize: 12, color: "#bbb" }}>
+          {stato.differito
+            ? `Addebito immediato. Trasferimento e incasso del cedente previsti dal ${stato.previstoIl.split('-').reverse().join('/')}.`
+            : 'Addebito, trasferimento e incasso del cedente immediati.'}
+        </p>
+      )}
+      {(stato || errore) && (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {stato?.attivabile && (
+            <button type="button" onClick={conferma} disabled={occupato} style={{ padding: "9px 13px", borderRadius: 8, background: "#fbbf24", color: "#151515", fontWeight: 800, border: 0 }}>
+              {occupato ? 'Acquisto in corso…' : 'Acquista con clausola'}
+            </button>
+          )}
+          <button type="button" onClick={aggiorna} disabled={occupato} style={{ padding: "9px 12px", borderRadius: 8, background: "#ffffff12", color: "#ddd", border: 0 }}>
+            Aggiorna verifica
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -9129,31 +9207,48 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     const quotParam  = parseFloat(params.get('quot') || 0);
     if (!playerName || !squadra) return;
 
+    let attivo = true;
+    setMercatoSection('mercato');
+    setTab('trattative');
     setShowForm(true);
     setLoadingRosa(true);
     Promise.all([getRosa(squadra), getEffettiInvestimenti(squadra)]).then(([data, effetti]) => {
+      if (!attivo) return;
       const rosa = (data || []).filter(p => !p.in_vivaio);
       setRosaTarget(rosa);
       const player = rosa.find(p => p.nome.toLowerCase() === playerName.toLowerCase());
       const quot = player?.quot || quotParam;
       const tipoNorm = tipo === 'prestito' ? 'prestito_diritto' : tipo;
-      const prezzoDefault = tipoNorm === 'clausola'
-        ? valoreClausola(quot, effetti.clausolaMoltiplicatore)
-        : parseFloat((quot / 2).toFixed(2));
       setForm(f => ({
         ...f,
         squadraTarget: squadra,
-        giocatoreId:   player ? String(player.id) : '',
-        giocatoreNome: player ? player.nome : playerName,
+        giocatoreId: player ? String(player.id) : '',
+        giocatoreNome: player?.nome || playerName,
         quot,
         moltiplicatoreClausola: effetti.clausolaMoltiplicatore,
-        tipo:          tipoNorm,
-        prezzo:        String(prezzoDefault),
+        tipo: tipoNorm,
+        prezzo: String(prezzoMinimo(quot)),
       }));
-      setLoadingRosa(false);
+    }).catch(e => {
+      if (attivo) {
+        setRosaTarget([]);
+        setForm(f => ({ ...f, giocatoreId: '', giocatoreNome: '' }));
+        alert(`Errore nel caricamento della rosa: ${e.message}`);
+      }
+    }).finally(() => {
+      if (attivo) setLoadingRosa(false);
     });
+    return () => { attivo = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.search]);
+
+  function chiudiFormTrattativa() {
+    setShowForm(false);
+    const params = new URLSearchParams(location.search);
+    if (!params.has('player')) return;
+    for (const parametro of ['player', 'squadra', 'tipo', 'quot']) params.delete(parametro);
+    navigate({ search: params.toString() }, { replace: true });
+  }
 
   // ── Carica rosa quando si sceglie la squadra target ───────────────────────
   async function onSquadraTargetChange(squadraNome) {
@@ -9228,28 +9323,26 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
   async function salvaTrattativa() {
     if (!form.giocatoreNome) { alert('Seleziona un giocatore'); return; }
     const quot = Number(form.quot);
-    const prezzo = form.tipo === 'clausola' ? valoreClausola(quot, form.moltiplicatoreClausola) : parseFloat(form.prezzo) || 0;
+    const prezzo = parseFloat(form.prezzo) || 0;
 
-    if (form.tipo !== 'clausola') {
-      if (prezzo < prezzoMinimo(quot)) {
-        alert(`Prezzo minimo: ${prezzoMinimo(quot)}M (½ della quotazione ${quot}M)`);
+    if (prezzo < prezzoMinimo(quot)) {
+      alert(`Prezzo minimo: ${prezzoMinimo(quot)}M (½ della quotazione ${quot}M)`);
+      return;
+    }
+    if (form.tipo.startsWith('prestito') && form.tipo !== 'prestito_secco') {
+      if (prezzo < quot * 0.5 || prezzo > quot * 1.5) {
+        alert(`Riscatto prestito: tra ${(quot*0.5).toFixed(1)}M e ${(quot*1.5).toFixed(1)}M`);
         return;
       }
-      if (form.tipo.startsWith('prestito') && form.tipo !== 'prestito_secco') {
-        if (prezzo < quot * 0.5 || prezzo > quot * 1.5) {
-          alert(`Riscatto prestito: tra ${(quot*0.5).toFixed(1)}M e ${(quot*1.5).toFixed(1)}M`);
-          return;
-        }
-        const onerosoVal = parseFloat(form.oneroso) || 0;
-        if (onerosoVal < quot * 0.1) {
-          alert(`Oneroso: minimo ${(quot*0.1).toFixed(2)}M (10%Q) — pagato subito alla firma`);
-          return;
-        }
-      }
-      if (form.tipo === 'prestito_secco' && prezzo < quot * 0.1) {
-        alert(`Prestito secco: minimo ${(quot*0.1).toFixed(2)}M`);
+      const onerosoVal = parseFloat(form.oneroso) || 0;
+      if (onerosoVal < quot * 0.1) {
+        alert(`Oneroso: minimo ${(quot*0.1).toFixed(2)}M (10%Q) — pagato subito alla firma`);
         return;
       }
+    }
+    if (form.tipo === 'prestito_secco' && prezzo < quot * 0.1) {
+      alert(`Prestito secco: minimo ${(quot*0.1).toFixed(2)}M`);
+      return;
     }
 
     const da = squadraMittente;
@@ -9257,7 +9350,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     if (da === form.squadraTarget) { alert('La squadra mittente e la squadra cedente devono essere diverse'); return; }
     const scad = form.tipo.startsWith('prestito') ? form.scadenza_prestito : null;
     if (form.tipo.startsWith('prestito') && !scad) { alert('Seleziona la scadenza del prestito'); return; }
-    const tipoLabel = { cessione:'Acquisto diretto', clausola:'Clausola rescissoria', prestito:'Prestito con riscatto', prestito_secco:'Prestito secco' }[form.tipo] || form.tipo;
+    const tipoLabel = { cessione:'Acquisto diretto', prestito:'Prestito con riscatto', prestito_secco:'Prestito secco' }[form.tipo] || form.tipo;
     const bonusValidi = form.bonusRows
       .map(row => ({ ...row, soglia: Number(row.soglia), valore_mln: Number(row.valore_mln) }))
       .filter(row => row.soglia > 0 && row.valore_mln > 0);
@@ -9322,7 +9415,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
         da_squadra: da,
       }, form.squadraTarget);
 
-      setShowForm(false);
+      chiudiFormTrattativa();
       setForm({ ...emptyForm, squadraMittente: isAdmin ? mySquadra : "" });
       setRosaTarget([]);
     } catch (e) {
@@ -9336,13 +9429,11 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
   const [controffertaId, setControffertaId] = useState(null);
   const [controffertaPrezzo, setControffertaPrezzo] = useState("");
 
-  async function eseguiAccettazione(t, azione = 'accetta') {
-    const isAcquisto = ['cessione', 'clausola'].includes(t.tipo) || azione === 'clausola';
+  async function eseguiAccettazione(t) {
+    const isAcquisto = t.tipo === 'cessione';
     const isDifferito = !getMercatoStatus().aperto;
     const prezzo = t.prezzo;
-    const msg = azione === 'clausola'
-      ? `Attivare la clausola rescissoria per ${t.giocatore} alle condizioni regolamentari?${isDifferito ? ' L’importo viene addebitato subito e il giocatore arriva alla riapertura.' : ''}`
-      : isDifferito
+    const msg = isDifferito
       ? (isAcquisto
         ? `Confermi l’acquisto di ${t.giocatore} per ${prezzo}M? L’importo viene addebitato subito. Il giocatore si trasferisce e il cedente incassa alla riapertura del mercato.`
         : `Confermi il prestito di ${t.giocatore}? Il trasferimento verrà effettuato alla riapertura del mercato.`)
@@ -9351,7 +9442,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     setLoading(true);
     try {
       if (isAcquisto) {
-        const risultato = await rispondiTrattativaMercato(t, azione);
+        const risultato = await rispondiTrattativaMercato(t, 'accetta');
         if (risultato?.differito) alert(`Acquisto confermato. Importo addebitato, trasferimento previsto dal ${risultato.previstoIl}.`);
         for (const squadra of [t.da_squadra, t.a_squadra]) {
           cacheInvalidate('rosa_' + squadra);
@@ -9415,7 +9506,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
     setRispostaInCorso(prev => ({ ...prev, [t.id]: true }));
     try {
       if (azione === 'rifiutata') await rispondiTrattativaMercato(t, 'rifiuta');
-      else await eseguiAccettazione(t, azione === 'clausola' ? 'clausola' : 'accetta');
+      else await eseguiAccettazione(t);
     } catch (e) {
       alert(`Errore: ${e.message}`);
     } finally {
@@ -9592,8 +9683,8 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
 
   const myTrattative = trattative.filter(t => t.da_squadra === mySquadra || t.a_squadra === mySquadra);
   const tutteTrattative = isAdmin ? trattative : myTrattative;
-  const inNegoziazione = t => ['in attesa', 'in_attesa', 'controproposta'].includes(t.stato) && !t.opzione_53_scade_at;
-  const opzioni53 = myTrattative.filter(t => t.da_squadra === mySquadra && t.opzione_53_scade_at &&
+  const inNegoziazione = t => t.tipo !== 'clausola' && ['in attesa', 'in_attesa', 'controproposta'].includes(t.stato) && !t.opzione_53_scade_at;
+  const opzioni53 = myTrattative.filter(t => t.tipo !== 'clausola' && t.da_squadra === mySquadra && t.opzione_53_scade_at &&
     ['in attesa', 'in_attesa', 'controproposta'].includes(t.stato) && Date.parse(t.opzione_53_scade_at) > now.getTime());
   const [opzioniRinviate, setOpzioniRinviate] = useState([]);
   const opzione53 = opzioni53.find(t => !opzioniRinviate.includes(t.id));
@@ -9976,7 +10067,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
           </button>
 
           {showForm && (
-            <DetailSheet title="NUOVA TRATTATIVA" isDesktop={isDesktop} onClose={() => setShowForm(false)}>
+            <DetailSheet title={form.tipo === 'clausola' ? "ACQUISTO CON CLAUSOLA" : "NUOVA TRATTATIVA"} isDesktop={isDesktop} onClose={chiudiFormTrattativa}>
 
               {/* RICERCA RAPIDA GIOCATORE */}
               <div style={{ marginBottom: 16, background: "#ffffff05", border: "1px solid #ffffff10", borderRadius: 12, padding: "12px 14px" }}>
@@ -10131,7 +10222,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                           {soloP && <div style={{ fontSize: 10, color: "#f59e0b", marginBottom: 6 }}>⚠️ Giocatore già ceduto in sessione — solo prestiti disponibili (art. 5.6)</div>}
                           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                             {tipi.map(([v, l]) => (
-                              <button key={v} onClick={() => setForm(f => ({ ...f, tipo: v, prezzo: v === 'clausola' ? String(valoreClausola(f.quot, f.moltiplicatoreClausola)) : f.prezzo }))}
+                              <button key={v} onClick={() => setForm(f => ({ ...f, tipo: v }))}
                                 style={{ padding: "6px 14px", borderRadius: 999, border: `1px solid ${form.tipo === v ? "#6366f1" : "#ffffff15"}`, background: form.tipo === v ? "#6366f122" : "transparent", color: form.tipo === v ? "#818cf8" : "#888", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
                                 {l}
                               </button>
@@ -10142,23 +10233,53 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                     })()}
                   </div>
 
+                </>
+              )}
+
+              {form.giocatoreNome && form.tipo === 'clausola' && (
+                mySquadra && mySquadra === squadraMittente && form.giocatoreId ? (
+                  <AcquistoClausola
+                    key={`${form.squadraTarget}-${form.giocatoreId}`}
+                    rosaId={form.giocatoreId}
+                    cedente={form.squadraTarget}
+                    giocatore={form.giocatoreNome}
+                    onAcquistato={risultato => {
+                      for (const squadra of [mySquadra, form.squadraTarget]) {
+                        cacheInvalidate('rosa_' + squadra);
+                        cacheInvalidate('contratti_' + squadra);
+                      }
+                      cacheInvalidate('rose_all_');
+                      chiudiFormTrattativa();
+                      setForm({ ...emptyForm, squadraMittente: isAdmin ? mySquadra : "" });
+                      setRosaTarget([]);
+                      loadAll();
+                      alert(risultato.differito
+                        ? `Acquisto confermato. Trasferimento previsto dal ${risultato.previstoIl.split('-').reverse().join('/')}.`
+                        : 'Acquisto con clausola completato.');
+                    }}
+                  />
+                ) : (
+                  <p role="status" style={{ color: "#fbbf24", fontSize: 12 }}>
+                    {form.giocatoreId ? 'Puoi acquistare con clausola solo per la tua squadra.' : 'Seleziona un giocatore nella rosa del cedente.'}
+                  </p>
+                )
+
+              )}
+
+              {form.giocatoreNome && form.tipo !== 'clausola' && (
+                <>
                   {/* Prezzo */}
                   <div style={{ marginBottom: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                     <div>
                       <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>
-                        {form.tipo === 'clausola' ? `PREZZO CLAUSOLA (=${valoreClausola(form.quot, form.moltiplicatoreClausola)}M)` :
-                         form.tipo === 'prestito_secco' ? `ONEROSO — pagato all’esecuzione del trasferimento (min ${(form.quot*0.1).toFixed(2)}M = 10%Q)` :
+                        {form.tipo === 'prestito_secco' ? `ONEROSO — pagato all’esecuzione del trasferimento (min ${(form.quot*0.1).toFixed(2)}M = 10%Q)` :
                          form.tipo.startsWith('prestito') ? `PREZZO RISCATTO (${(form.quot*0.5).toFixed(1)}–${(form.quot*1.5).toFixed(1)}M)` :
                          `PREZZO (min ${prezzoMinimo(form.quot)}M)`}
                       </div>
                       <input style={inp} type="number" step="0.01"
-                        min={form.tipo === 'clausola' ? valoreClausola(form.quot, form.moltiplicatoreClausola) : prezzoMinimo(form.quot)}
-                        value={form.tipo === 'clausola' ? valoreClausola(form.quot, form.moltiplicatoreClausola).toFixed(2) : form.prezzo}
-                        onChange={e => {
-                          if (form.tipo === 'clausola') return;
-                          setForm(f => ({ ...f, prezzo: e.target.value }));
-                        }}
-                        readOnly={form.tipo === 'clausola'}
+                        min={prezzoMinimo(form.quot)}
+                        value={form.prezzo}
+                        onChange={e => setForm(f => ({ ...f, prezzo: e.target.value }))}
                       />
                     </div>
 
@@ -10279,7 +10400,7 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                     )}
                     {(() => {
                       const bonusTot = form.bonusRows.reduce((sum, r) => sum + (Number(r.valore_mln) || 0), 0);
-                      const prezzoBase = form.tipo === 'clausola' ? valoreClausola(form.quot, form.moltiplicatoreClausola) : Number(form.prezzo || 0);
+                      const prezzoBase = Number(form.prezzo || 0);
                       if (!prezzoBase && !bonusTot) return null;
                       return (
                         <div style={{ marginTop: 8, background: "#10b9810a", border: "1px solid #10b98122", borderRadius: 9, padding: "8px 10px", fontSize: 10, color: "#aaa" }}>
@@ -10380,26 +10501,15 @@ function MercatoPage({ profile, isAdmin, teams, marketSettingsRead, offerteRead 
                           );
                         })()}
 
-                        {/* Clausola rescissoria: dopo 2 rifiuti OPPURE dopo 48h */}
-                        {(() => {
-                          const stato = calcolaStatoTrattativaMercato(t);
-                          const isAcquirente = t.da_squadra === mySquadra;
-                          if (!stato.clausolaAttivabile || !t.quot_giocatore || !isAcquirente) return null;
-                          return (
-                            <div onClick={e => e.stopPropagation()} style={{ background: "#f59e0b0a", border: "1px solid #f59e0b25", borderRadius: 9, padding: "8px 12px", marginBottom: 8 }}>
-                              <div style={{ fontSize: 10, color: "#f59e0b", fontWeight: 700, marginBottom: 4 }}>
-                                ⚡ Clausola rescissoria attivabile
-                                {Number(t.n_rifiuti||0) >= 2 ? ` (${t.n_rifiuti} rifiuti/controfferte)` : " (48h trascorse)"}
-                              </div>
-                              <div style={{ fontSize: 10, color: "#888", marginBottom: 6 }}>
-                                Valore regolamentare: 1,75 × Q, oppure 2 × Q con Clausola Segreta. Al venditore spetta il 75%.
-                              </div>
-                              <button onClick={() => rispondi(t, 'clausola')} style={{ padding: "5px 14px", borderRadius: 999, border: "none", background: "#f59e0b", color: "#000", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
-                                ⚡ Acquista con clausola
-                              </button>
-                            </div>
-                          );
-                        })()}
+                        {t.da_squadra === mySquadra && (
+                          <button type="button" onClick={e => {
+                            e.stopPropagation();
+                            const params = new URLSearchParams({ section: 'mercato', player: t.giocatore, squadra: t.a_squadra, tipo: 'clausola' });
+                            navigate(`/mercato?${params}`);
+                          }} style={{ display: "block", marginBottom: 8, padding: "5px 12px", borderRadius: 8, border: "1px solid #f59e0b35", background: "#f59e0b12", color: "#fbbf24", fontSize: 11, cursor: "pointer" }}>
+                            Verifica clausola
+                          </button>
+                        )}
 
                         <div onClick={e => e.stopPropagation()} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, width: "100%" }}>
                           {/* Countdown per i turni soggetti all'art. 5.3 */}
@@ -12066,7 +12176,7 @@ function GiocatoreAltruiPopup({ team, playerNome, mySquadra, navigate, onClose }
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ fontSize: 10, color: "#818cf8" }}>MANDA OFFERTA — ti reindirizzerà a Mercato</div>
+          <div style={{ fontSize: 10, color: "#818cf8" }}>SCEGLI UN’OPERAZIONE DI MERCATO</div>
           {[
             { val: 'cessione', label: '💰 Acquisto diretto', desc: `Min ${(player.quot/2).toFixed(1)}M` },
             { val: 'clausola', label: '⚡ Clausola rescissoria', desc: `${valoreClausola(player.quot, moltiplicatoreClausola).toFixed(2)}M` },
@@ -12080,7 +12190,7 @@ function GiocatoreAltruiPopup({ team, playerNome, mySquadra, navigate, onClose }
           ))}
           <button onClick={() => { onClose(); navigate(`/mercato?player=${encodeURIComponent(player.nome)}&squadra=${encodeURIComponent(team.name)}&tipo=${offerMode}&quot=${player.quot}`); }}
             style={{ padding: "9px", borderRadius: 9, border: "none", background: "linear-gradient(135deg,#6366f1,#a855f7)", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-            → Vai a Mercato
+            {offerMode === 'clausola' ? 'Verifica clausola →' : 'Vai a Mercato →'}
           </button>
         </div>
       )}
@@ -13941,6 +14051,81 @@ function AdminRegistroOfferte({ teams }) {
   );
 }
 
+function AdminCalendarioClausole() {
+  const [lunedi, setLunedi] = useState("");
+  const [settimana, setSettimana] = useState(null);
+  const [messaggio, setMessaggio] = useState("");
+  const [errore, setErrore] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  useEffect(() => {
+    let attivo = true;
+    setSettimana(null);
+    setMessaggio("");
+    setErrore("");
+    getCalendarioClausola(lunedi || null).then(dati => {
+      if (attivo) setSettimana({ lunedi: dati.lunedi, tipo: dati.tipo || "", primaPartita: dati.prima_partita || "" });
+    }).catch(e => {
+      if (attivo) setErrore(e.message);
+    });
+    return () => { attivo = false; };
+  }, [lunedi]);
+
+  async function salva(e) {
+    e.preventDefault();
+    setSalvando(true);
+    setMessaggio("");
+    setErrore("");
+    try {
+      await salvaCalendarioClausola(settimana);
+      setMessaggio('Calendario salvato.');
+    } catch (err) {
+      setErrore(err.message);
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  const campo = { padding: "7px 9px", borderRadius: 8, border: "1px solid #ffffff25", background: "#0d0f14", color: "#ddd", fontSize: 12, colorScheme: "dark" };
+  return (
+    <form onSubmit={salva} style={{ display: "grid", gap: 10, padding: "14px 16px", border: "1px solid #f59e0b35", borderRadius: 12, fontSize: 12 }}>
+      <div style={{ color: "#fbbf24", fontWeight: 800 }}>Calendario clausole rescissorie</div>
+      <div style={{ color: "#aaa" }}>Configura la settimana da lunedì a domenica. Gli orari sono quelli italiani.</div>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <label style={{ display: "grid", gap: 5 }}>
+          Lunedì della settimana
+          <input type="date" min="2024-01-01" step="7" style={campo} disabled={salvando}
+            value={lunedi || settimana?.lunedi || ""} onChange={e => setLunedi(e.target.value)} />
+        </label>
+        {settimana && (
+          <label style={{ display: "grid", gap: 5 }}>
+            Tipo di settimana
+            <select required disabled={salvando} style={campo} value={settimana.tipo}
+              onChange={e => setSettimana(v => ({ ...v, tipo: e.target.value }))}>
+              <option value="">Scegli</option>
+              <option value="giornata">Giornata di campionato</option>
+              <option value="pausa">Nessuna partita</option>
+              <option value="infrasettimanale">Turno infrasettimanale</option>
+            </select>
+          </label>
+        )}
+        {settimana?.tipo === 'giornata' && (
+          <label style={{ display: "grid", gap: 5 }}>
+            Calcio d’inizio della prima partita
+            <input type="datetime-local" required disabled={salvando} style={campo}
+              value={settimana.primaPartita} onChange={e => setSettimana(v => ({ ...v, primaPartita: e.target.value }))} />
+          </label>
+        )}
+      </div>
+      {errore && <div role="alert" style={{ color: "#fca5a5" }}>{errore}</div>}
+      {messaggio && <div role="status" style={{ color: "#6ee7b7" }}>{messaggio}</div>}
+      <button type="submit" disabled={!settimana?.tipo || salvando} style={{ ...campo, justifySelf: "start" }}>
+        {salvando ? 'Salvataggio…' : 'Salva calendario'}
+      </button>
+    </form>
+  );
+}
+
 function AdminControlRoomPage({ teams }) {
   const [tab, setTab] = useState('panoramica');
   const [status, setStatus] = useState(null);
@@ -15209,6 +15394,8 @@ function AdminControlRoomPage({ teams }) {
               </div>
 
               <div style={{ height: 1, background: '#ffffff10', margin: '4px 0' }} />
+
+              <AdminCalendarioClausole />
 
               <div style={{ fontSize: 11, fontWeight: 700, color: '#888', letterSpacing: '0.1em' }}>🧑‍🤝‍🧑 MERCATO SVINCOLATI</div>
               <div style={{ background: '#6366f108', border: '1px solid #6366f120', borderRadius: 12, padding: '14px 16px', fontSize: 12, color: '#aaa', lineHeight: 1.6 }}>
