@@ -1504,7 +1504,8 @@ export async function eseguiTrasferimento(trattativa) {
           scadenza_prestito, stipendio_a_chi, fuori_mercato, id, oneroso,
           giocatore_scambio } = trattativa;
 
-  const oggi = new Date().toISOString().slice(0, 10);
+  const dataTrasferimento = new Date();
+  const oggi = dataTrasferimento.toISOString().slice(0, 10);
   const tipoLabel = {
     cessione: "Cessione", prestito_diritto: "Prestito c/Dir.",
     prestito_obbligo: "Prestito c/Obl.", prestito_condizionato: "Prestito c/Obl. Condizionato", prestito_secco: "Prestito Secco",
@@ -1521,7 +1522,7 @@ export async function eseguiTrasferimento(trattativa) {
   const squadraCedente = a_squadra;
 
   // Art. 5.1/5.1.1: fuori mercato l'accordo resta differito; giocatore e soldi si muovono alla riapertura.
-  const mercato = getStatoMercatoRegolamento(new Date());
+  const mercato = getStatoMercatoRegolamento(dataTrasferimento);
   if (!mercato.aperto && !trattativa.esegui_ora) {
     if (id) {
       await supabase.from('trattative').update({
@@ -1567,7 +1568,7 @@ export async function eseguiTrasferimento(trattativa) {
   await assertRosaDopoAggiunta(squadraAcquirente, { ...player, squadra: squadraAcquirente, in_vivaio: false });
 
   // Art. 5.6: blocco passaggi prima di muovere giocatore/soldi.
-  await checkEAggiornaPassaggi(giocatore, squadraAcquirente, tipo, { soloControllo: true });
+  await checkEAggiornaPassaggi(giocatore, squadraAcquirente, tipo, { soloControllo: true, data: dataTrasferimento, player });
 
   let nuovaQuot = null;
   if (player) {
@@ -1712,7 +1713,7 @@ export async function eseguiTrasferimento(trattativa) {
   }).eq('id', id);
 
   // ── 7. Aggiorna tracciamento passaggi sessione (art. 5.6 — max 3 squadre) ─
-  await checkEAggiornaPassaggi(giocatore, squadraAcquirente, tipo);
+  await checkEAggiornaPassaggi(giocatore, squadraAcquirente, tipo, { data: dataTrasferimento, player });
 
   // ── 8. Inserisce bonus trattativa nella tab Clausole di entrambe le squadre ─
   try {
@@ -2006,21 +2007,41 @@ export async function eseguiRescissioneAnticipataPrestito(playerId, chiPaga) {
 }
 
 // ── Tracciamento passaggi giocatore in sessione (art. 5.6) ────────────────────
+const dataPassaggiRoma = new Intl.DateTimeFormat('it-IT', {
+  timeZone: 'Europe/Rome', year: 'numeric', month: 'numeric', day: 'numeric',
+});
+
+export function getPeriodoPassaggiMercato(data = new Date()) {
+  const parti = Object.fromEntries(dataPassaggiRoma.formatToParts(data).map(p => [p.type, Number(p.value)]));
+  const { year: anno, month: mese, day: giorno } = parti;
+  if (mese > 9 || (mese === 9 && giorno > 15)) return `${anno}-09`;
+  if (mese > 2 || (mese === 2 && giorno > 15)) return `${anno}-02`;
+  return `${anno - 1}-09`;
+}
+
+export function getPassaggiNelPeriodo(player, data = new Date()) {
+  return player && !player.in_vivaio && player.ultima_sessione_mercato === getPeriodoPassaggiMercato(data)
+    ? Number(player.passaggi_sessione || 0) : 0;
+}
+
 // Max 3 squadre nella sessione: squadra iniziale conta come 1, quindi max 2 cambi.
 // Il vivaio non conta mai come squadra: promozioni/acquisti vivaio non incrementano.
 export async function checkEAggiornaPassaggi(giocatoreNome, squadraDestinazione, tipo, options = {}) {
   if (tipo === 'vivaio' || tipo === 'promozione_vivaio') return { ok: true, passaggi: 0, vivaio: true };
 
-  const stagioneSessione = stagioneDaData(new Date());
-  const { data: rows } = await supabase.from('rosa')
-    .select('id,nome,squadra,passaggi_sessione,ultima_sessione_mercato,in_vivaio')
-    .ilike('nome', giocatoreNome)
-    .limit(1);
-  const player = rows?.[0];
+  const data = options.data || new Date();
+  let player = options.player;
+  if (!player) {
+    const { data: rows, error } = await supabase.from('rosa')
+      .select('id,nome,squadra,passaggi_sessione,ultima_sessione_mercato,in_vivaio')
+      .ilike('nome', giocatoreNome)
+      .limit(1);
+    if (error) throw error;
+    player = rows?.[0];
+  }
   if (!player || player.in_vivaio) return { ok: true, passaggi: 0 };
 
-  const stessaSessione = player.ultima_sessione_mercato === stagioneSessione;
-  const passaggi = stessaSessione ? Number(player.passaggi_sessione || 0) : 0;
+  const passaggi = getPassaggiNelPeriodo(player, data);
 
   if (passaggi >= 2) {
     throw new Error(`${giocatoreNome} ha già raggiunto il limite di 3 squadre in questa sessione (art. 5.6).`);
@@ -2028,10 +2049,11 @@ export async function checkEAggiornaPassaggi(giocatoreNome, squadraDestinazione,
 
   if (options.soloControllo) return { ok: true, passaggi };
 
-  await supabase.from('rosa').update({
+  const { error } = await supabase.from('rosa').update({
     passaggi_sessione: passaggi + 1,
-    ultima_sessione_mercato: stagioneSessione,
+    ultima_sessione_mercato: getPeriodoPassaggiMercato(data),
   }).eq('id', player.id);
+  if (error) throw error;
   return { ok: true, passaggi: passaggi + 1 };
 }
 
@@ -6555,7 +6577,7 @@ export async function rivelaECompletaAsta(astaId) {
     p_stip: stip,
     p_clausola: claus,
     p_oggi: oggi,
-    p_ultima_sessione: stagioneDaData(new Date()),
+    p_ultima_sessione: getPeriodoPassaggiMercato(),
   });
   if (finalizzaErr) throw new Error(`Finalizzazione asta fallita per ${asta.giocatore}: ${finalizzaErr.message}`);
 
@@ -8246,10 +8268,11 @@ export async function esercitaRicompra(trattativaId) {
   await assertRosaDopoAggiunta(r.cedente_originario,players[0]);
   const sc=await _calcolaSalaryCapSquadra(r.cedente_originario);
   if(sc.negativo) throw new Error(`Salary cap negativo per ${r.cedente_originario}`);
-  await checkEAggiornaPassaggi(r.giocatore,r.cedente_originario,'cessione',{soloControllo:true});
+  const passaggio = { data: new Date(), player: players[0] };
+  await checkEAggiornaPassaggi(r.giocatore,r.cedente_originario,'cessione',{ ...passaggio, soloControllo: true });
   const {data,error}=await supabase.rpc('riforma_esercita_ricompra',{p_trattativa_id:trattativaId});
   if(error) throw error;
-  try { await checkEAggiornaPassaggi(r.giocatore,r.cedente_originario,'cessione'); }
+  try { await checkEAggiornaPassaggi(r.giocatore,r.cedente_originario,'cessione',passaggio); }
   catch(e) { console.error('Ricompra riuscita, ma contatore passaggi da verificare:',e); }
   return data;
 }
