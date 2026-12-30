@@ -1495,6 +1495,7 @@ async function _annullaBonusPendenti(giocatoreNome, squadraCedente) {
 export async function eseguiTrasferimento(trattativa) {
   if (trattativa.stato === 'accettata_differita' && ['cessione', 'clausola'].includes(trattativa.tipo)) {
     const result = await rispondiTrattativaMercato(trattativa, 'finalizza');
+    if (result?.attendeStipendi) throw new Error('Trasferimento in attesa del rialzo obbligatorio di gennaio.');
     if (result?.differito) throw new Error('Il mercato è ancora chiuso.');
     if (result?.annullata) throw new Error('Giocatore indisponibile. L’eventuale addebito è stato rimborsato.');
     return result;
@@ -1585,7 +1586,7 @@ export async function eseguiTrasferimento(trattativa) {
     if (isPrestito) {
       // Prestito: aggiorna squadra temporanea, mantieni traccia del proprietario
       // Chi paga lo stipendio dipende da stipendio_a_chi
-      await supabase.from('rosa').update({
+      const { error: errorePrestito } = await supabase.from('rosa').update({
         squadra: squadraAcquirente,
         quot: nuovaQuot,
         quot_precedente: player.quot,
@@ -1602,6 +1603,7 @@ export async function eseguiTrasferimento(trattativa) {
         cedibile_stato: null,
         cedibile_richiesta: null,
       }).eq('id', player.id);
+      if (errorePrestito) throw errorePrestito;
     } else {
       // Cessione definitiva: aggiorna squadra e stipendio
       await supabase.from('rosa').update({
