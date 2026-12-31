@@ -5757,12 +5757,12 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
 
       {/* ── 7. AGGIORNAMENTO STIPENDI 01/01 (art. 4.5) ── */}
       {mostraAggiornamento && (
-        <AggiornamentoStipendiSection key={team.name} team={team} finestraScelta={finestraScelta}
+        <AggiornamentoStipendiSection team={team} finestraScelta={finestraScelta}
           apertoInizialmente={finestraScelta || (mese === 1 && giorno === 1)}
           onRialziSalvati={setRialziSalvati} onRefresh={onRefresh} />
       )}
       {mese === 12 && (
-        <SimulazioneStipendiGennaio key={team.name} squadra={team.name} rosaPlayers={rosaPlayers}
+        <SimulazioneStipendiGennaio squadra={team.name} rosaPlayers={rosaPlayers}
           totaleStipendi={salaryCapUsato} onRefresh={onRefresh}
           rialziUfficiali={mostraAggiornamento && finestraScelta ? rialziSalvati ?? EMPTY_ROWS : null} />
       )}
