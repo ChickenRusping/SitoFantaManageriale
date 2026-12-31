@@ -5916,6 +5916,14 @@ export async function getPannelloStipendiGennaio(squadra) {
   return data;
 }
 
+export async function preselezionaRialzoGennaio(squadra, giocatoreId, seleziona) {
+  const { data, error } = await supabase.rpc('stipendi_gennaio_preseleziona', {
+    p_squadra: squadra, p_id: giocatoreId, p_seleziona: seleziona,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function decidiStipendioGennaio(squadra, giocatoreId, tipo, applica) {
   const { data, error } = await supabase.rpc('stipendi_gennaio_decidi', {
     p_squadra: squadra, p_id: giocatoreId, p_tipo: tipo, p_applica: applica,

@@ -290,7 +290,7 @@ import { IconHome, IconShield, IconTrophy, IconMarket, IconMore, IconAdmin, Icon
 import { ProgressBar } from "./components/ui/ProgressBar.jsx";
 import { HeroSurface } from "./components/ui/Surface.jsx";
 import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, getPrestitiScaduti, eseguiScadenzaPrestito, getProfile, getSquadre, updateSquadra, getRosa, runRosaMaintenance, getRosaLeggeraTutte, getRosaLight, cercaGiocatoriInRose, updateGiocatore, insertGiocatore, deleteGiocatore, impostaCedibile, normalizzaCedibilita, getGiocatoriCedibili, subscribeRosa, getChiamate, insertChiamata, deleteChiamata, aggiungiInteresse, calcolaScadenzaInteresse, creaAstaDaChiamate, calcolaScadenzaOfferteAttesa, getMovimenti, getMovimentiFPF, insertMovimento, updateMovimento, deleteMovimento, subscribeChiamate, subscribeSquadre, subscribeMovimenti, subscribeMovimentiAll, aggiornaSCNegativo, getContrattiInScadenza, getClubIdentity, updateClubIdentity, getAllClubIdentities, uploadImmagineSquadra, getListaDesideri, insertListaDesiderio, updateListaDesiderioNote, deleteListaDesiderio, subscribeListaDesideri, notificaListaDesideri, getTrattative, insertTrattativa, updateTrattativa, deleteTrattativa, subscribeTrattative, getAste, insertAsta, updateAsta, piazzaOffertaRialzo, assegnaAsta, scadeAstaSenzaVincitore, subscribeAste, eseguiTrasferimento, eseguiRescissioneAnticipataPrestito, eseguiRiscattoAnticipatoDiritto, getOfferteInAttesa, getClausole, subscribeClausole, getPrestitiAttivi, getClassifica, updateClassificaSquadra, subscribeClassifica, getSvincoli, getStagioneSvincoli, getDettaglioSvincoliStagione, eseguiSvincolo, calcolaTassa, calcolaGuadagnoGiornataRiformato, isRiformaEconomicaAttiva, isTassaAttiva, getTassePagate, getDomenicaCorrente, getFasciaBilancioNeg, aggiornaStatoBilancioNeg, getSemestreCorrente, calcolaFairSpending, getAllenatori, getAllenatoreBySquadra, getObiettiviCarta, getProgressoObiettivi, upsertProgresso, incassaObiettivo, incassaObiettiviFinali, applicaMalusObiettivo, applicaMalusObiettiviFinali, getModuloTracker, upsertModuloTracker, conteggioModuliAllenatore, scegliAllenatore, rimuoviAllenatore, getFpfTutteSquadre, getFpfSquadra, getSCAllenatore, getInvestimenti, acquistaInvestimento, isFinestraInvestimentiEstiva, isFinestraInvestimentiInvernale, registraGuadagnoInvestimento, registraEventoGiornataInvestimento, registraContatoreGiornataInvestimento, applicaBonusBrandingSePresente, registraVotoRientroInvestimento, registraPuntiPrimaGironeRitorno, riscattaGruppoAvvocato, getEffettiInvestimenti, getSquadreConSuperClub, getSquadreConDerogaU21, getStatoGuadagniGiornata,
-  getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, sincronizzaQuoteStagione, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaGraduatorieStipendi, calcolaAnteprimaAggiornamentoQuote, TERMINE_CESSIONE_RIBASSO, applicaAggiornamentoQuote, getPannelloStipendiGennaio, decidiStipendioGennaio, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
+  getNotificheApp, segnaNotificaLetta, segnaTutteNotificheLette, nascondiNotifica, subscribeNotificheApp, usaContatoreInvestimento, registraEventoInvestimento, annullaEventoInvestimento, toggleTraguardoInvestimento, deleteInvestimento, getPenalita, insertPenalita, deletePenalita, applicaMulta, getPremi, insertPremio, applicaPremio, calcolaPremio19a, calcolaPremiFinali, applicaIscrizioneCampionato, investiEuroExtra, segnaQuotaPagata, applicaIscrizioneATutti, sincronizzaQuoteStagione, getStatoIscrizioneTutte, annullaIscrizioneATutti, ripulisciDuplicatiIscrizione, isFinestraExtraBudget, logAzione, getAuditLog, effettuaRollback, getVivaio, promuoviDaVivaio, svincolaVivaio, aggiornaPresenzeVivaio, pagaCostoVivaio, applicaCostoVivaioATutti, getSvincolatiDB, calcolaGraduatorieStipendi, calcolaAnteprimaAggiornamentoQuote, TERMINE_CESSIONE_RIBASSO, applicaAggiornamentoQuote, getPannelloStipendiGennaio, preselezionaRialzoGennaio, decidiStipendioGennaio, getFinestraChiamate, getAsteSvincolati, updateAstaSvincolati, getOfferteAsta, upsertOffertaAsta, attivaMasterclass, getMasterclassRichiesta, rivelaAsta, subscribeAsteSvincolati, isVivaioAcquistiAperti, MAX_EURO_EXTRA_BIENNIO, getModalitaSvincolati, setModalitaSvincolati,
   // Nuove funzioni mercato
   getListone, importListoneDaExcel, aggiornaFantaSquadraListone, aggiornaStipendioDopoTrasferimento, getStoricoQuotazioni, getConflittiListone,
   getBonusTrattativeBatch, insertBonusTrattativa, checkECompletaBonus, verificaRiscattiCondizionati, getLabelBonus,
@@ -300,7 +300,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   calcolaStatoTrattativaMercato, getDestinatarioTrattativa, turnoSanzionabileTrattativa, rispondiTrattativaMercato,
   getStatoClausola, acquistaConClausola, getCalendarioClausola, salvaCalendarioClausola,
   // Contratti
-  aggiornaContrattiAnnuali, confermRinnovoBiennale, finestraRinnoviAperta, finestraSimulazioneStipendi,
+  aggiornaContrattiAnnuali, confermRinnovoBiennale, finestraRinnoviAperta,
   // Admin Control Room
   getStadioInvestimenti, setStadioUpgrade, applicaEntrateStadioTutte,
   applicaTassaATutti, annullaTassaATutti, ripulisciAnomalieTasse, ripulisciStoricoTassePrimaDi, applicaStipendioATutti, annullaStipendiATutti, annullaEntrateStadioATutti, getModalitaTassazione, setModalitaTassazione, getControlRoomStatus, aggiornaBudgetExtraSquadra,
@@ -4617,7 +4617,7 @@ function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, im
                   )}
                 </th>
                 <td style={{ padding:"7px 8px", whiteSpace:"nowrap" }}>
-                  {consentito && (ribasso || aPariMerito) && (
+                  {onScelta && consentito && (ribasso || aPariMerito) && (
                     <label style={{ display:"inline-flex", alignItems:"center", gap:6 }}>
                       <input
                         type="checkbox"
@@ -4631,6 +4631,7 @@ function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, im
                     </label>
                   )}
                   {!ribasso && !aPariMerito && <span style={{ color:"#aaa" }}>Incluso</span>}
+                  {!onScelta && aPariMerito && <span style={{ color:"#aaa" }}>{selezionato ? "Scelta salvata" : "In sospeso"}</span>}
                 </td>
                 <td style={{ padding:"7px 8px", whiteSpace:"nowrap" }}>{p.quot} → {p.quot_reale}</td>
                 <td style={{ padding:"7px 8px", whiteSpace:"nowrap" }}>
@@ -4648,7 +4649,7 @@ function TabellaSimulazioneStipendi({ giocatori, inSospeso, ribasso, formato, im
   );
 }
 
-function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRefresh }) {
+function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRefresh, rialziUfficiali }) {
   const [scelte, setScelte] = useState({ rialzi:[], ribassi:[] });
   const trasferimentiRead = useTrasferimentiRosa(squadra, onRefresh);
   if (hasPendingPageData(trasferimentiRead)) {
@@ -4662,7 +4663,8 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
   const { rialzi, rialziInSospeso, postiRialziLiberi, ribassi, ribassiInSospeso, postiRibassiLiberi } =
     calcolaGraduatorieStipendi(rosaPlayers);
 
-  const rialziScelti = rialziInSospeso.filter(p => scelte.rialzi.includes(p.id)).slice(0, postiRialziLiberi);
+  const preferitiRialzi = rialziUfficiali ?? scelte.rialzi;
+  const rialziScelti = rialziInSospeso.filter(p => preferitiRialzi.includes(p.id)).slice(0, postiRialziLiberi);
   const postiRialziResidui = postiRialziLiberi - rialziScelti.length;
   const idsRialziScelti = new Set(rialziScelti.map(p => p.id));
   const ribassiScelti = ribassi.filter(p => p.ribassoConsentito && scelte.ribassi.includes(p.id));
@@ -4724,8 +4726,9 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
     <section aria-label="Simulazione stipendi di gennaio" style={{ background:"#f59e0b08", border:"1.5px solid #f59e0b25", borderRadius:14, padding:16 }}>
       <h2 style={{ fontSize:13, color:"#f59e0b", marginBottom:6 }}>Simulazione stipendi del 1° gennaio</h2>
       <p style={{ fontSize:11, color:"#aaa", marginBottom:12 }}>
-        Prova le scelte sulle quotazioni attuali. Le selezioni valgono solo in questa schermata.
-        Dal 1° gennaio alle 08:00, dopo gli stipendi di dicembre e l’accredito dello stadio, i rialzi certi vengono applicati automaticamente.
+        {rialziUfficiali
+          ? "Il calcolo usa le scelte dei rialzi salvate qui sopra. Puoi provare i ribassi in questa schermata."
+          : "Prova le scelte sulle quotazioni attuali. Le selezioni valgono solo in questa schermata."}
       </p>
       <div style={{ background:"#ffffff06", borderRadius:10, padding:"10px 12px", marginBottom:16 }}>
         <div aria-live="polite" aria-atomic="true">
@@ -4751,7 +4754,7 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
         {postiRialziResidui > 0 && (
           <p style={{ color:"#aaa", fontSize:11, marginTop:8 }}>Restano {postiRialziResidui} {postiRialziResidui === 1 ? "rialzo obbligatorio da scegliere" : "rialzi obbligatori da scegliere"} tra i giocatori a pari merito.</p>
         )}
-        {(scelte.rialzi.length > 0 || scelte.ribassi.length > 0) && (
+        {((!rialziUfficiali && scelte.rialzi.length > 0) || scelte.ribassi.length > 0) && (
           <button type="button" onClick={() => setScelte({ rialzi:[], ribassi:[] })}
             style={{ background:"#ffffff08", border:"1px solid #ffffff25", color:"#ddd", borderRadius:6, padding:"5px 8px", fontSize:11, marginTop:8, cursor:"pointer" }}>
             Azzera prove
@@ -4768,7 +4771,8 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
             {postiRialziLiberi > 0 && ` · Rialzi a pari merito selezionati ${rialziScelti.length}/${postiRialziLiberi}`}
           </p>
           <TabellaSimulazioneStipendi giocatori={rialzi} inSospeso={rialziInSospeso} formato={formato} importo={importo}
-            accordiInUscita={accordiInUscita} scelti={idsRialziScelti} postiLiberi={postiRialziResidui} onScelta={(id, attiva) => cambiaScelta('rialzi', id, attiva)} />
+            accordiInUscita={accordiInUscita} scelti={idsRialziScelti} postiLiberi={postiRialziResidui}
+            onScelta={rialziUfficiali ? undefined : (id, attiva) => cambiaScelta('rialzi', id, attiva)} />
         </>
       )}
       <h3 style={{ fontSize:12, color:"#10b981", margin:"16px 0 6px" }}>Ribassi facoltativi · entro il 5 gennaio alle 20:00</h3>
@@ -4788,20 +4792,23 @@ function SimulazioneStipendiGennaio({ squadra, rosaPlayers, totaleStipendi, onRe
   );
 }
 
-function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
+const orologioStipendi = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23',
+});
+
+function AggiornamentoStipendiSection({ team, finestraScelta, apertoInizialmente, onRialziSalvati, onRefresh }) {
   const [saving, setSaving] = useState(null);
-  const [open, setOpen] = useState(false);
+  const [espanso, setEspanso] = useState(null);
+  const open = espanso ?? apertoInizialmente;
   const [erroreScelta, setErroreScelta] = useState("");
-  const puoDecidere = isAdmin || mySquadra === team.name;
-  const mese = Number(new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', month: 'numeric' }).format(new Date()));
-  const visibile = puoDecidere && mese <= 5;
   const load = useCallback(read => read(() => getPannelloStipendiGennaio(team.name)), [team.name]);
-  const { data: dati, error: errore, refresh: ricarica } = usePageData(1, load, open && visibile);
+  const caricaScelte = open || finestraScelta;
+  const { data: dati, error: errore, refresh: ricarica } = usePageData(1, load, caricaScelte);
   const pianificaRicarica = useDebouncedAsyncTrigger(ricarica);
   const applicatiPrima = useRef(new Set());
 
   useEffect(() => {
-    if (!open || !visibile) return;
+    if (!caricaScelte) return;
     const aggiorna = () => { if (!document.hidden) pianificaRicarica(); };
     const timer = setInterval(aggiorna, 60000);
     document.addEventListener('visibilitychange', aggiorna);
@@ -4809,7 +4816,17 @@ function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', aggiorna);
     };
-  }, [open, visibile, pianificaRicarica]);
+  }, [caricaScelte, pianificaRicarica]);
+
+  useEffect(() => {
+    if (caricaScelte) pianificaRicarica();
+  }, [finestraScelta, caricaScelte, pianificaRicarica]);
+
+  const preferitiSalvati = dati?.preselezione?.preferiti;
+  const preferiti = preferitiSalvati ?? EMPTY_ROWS;
+  useEffect(() => {
+    if (preferitiSalvati) onRialziSalvati(preferitiSalvati);
+  }, [preferitiSalvati, onRialziSalvati]);
 
   useEffect(() => {
     if (!dati) return;
@@ -4823,12 +4840,25 @@ function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
     }
   }, [dati, onRefresh, team.name]);
 
-  async function decidi(p, applica) {
-    if (!dati?.aperto || saving !== null) return;
-    if (p.tipo === 'ribasso') {
-      if (!dati.finestraRibasso || !p.ribasso_consentito) return;
-      if (applica && !window.confirm(`Ridurre ${p.nome} a Q${p.quot_reale} (stip. ${Number(p.stipendio_nuovo).toFixed(2)}M)?`)) return;
+  const sceltaAperta = finestraScelta && dati?.preselezione?.aperta;
+
+  async function scegliRialzo(p, seleziona) {
+    if (!sceltaAperta || saving !== null) return;
+    setSaving(p.id);
+    setErroreScelta("");
+    try {
+      onRialziSalvati(await preselezionaRialzoGennaio(team.name, p.id, seleziona));
+    } catch (e) {
+      setErroreScelta(e.message);
+    } finally {
+      await ricarica();
+      setSaving(null);
     }
+  }
+
+  async function decidi(p, applica) {
+    if (!dati?.aperto || !dati.finestraRibasso || !p.ribasso_consentito || saving !== null) return;
+    if (applica && !window.confirm(`Ridurre ${p.nome} a Q${p.quot_reale} (stip. ${Number(p.stipendio_nuovo).toFixed(2)}M)?`)) return;
     setSaving(p.id);
     setErroreScelta("");
     try {
@@ -4848,20 +4878,28 @@ function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
     } finally { setSaving(null); }
   }
 
-  if (!visibile) return null;
   const graduatoria = dati?.graduatoria || EMPTY_ROWS;
   const rialzi = graduatoria.filter(p => p.tipo === 'rialzo' && !p.da_scegliere);
   const rialziInSospeso = graduatoria.filter(p => p.tipo === 'rialzo' && p.da_scegliere);
   const ribassi = graduatoria.filter(p => p.tipo === 'ribasso');
   const rialziApplicati = dati?.rialziApplicati || EMPTY_ROWS;
+  const sorteggiati = dati?.preselezione?.sorteggiati ?? EMPTY_ROWS;
+  const posti = rialziInSospeso[0]?.posti_liberi ?? 0;
+  const selezionati = rialziInSospeso.filter(p => preferiti.includes(p.id)).length;
+
+  function esitoRialzo(id) {
+    if (preferiti.includes(id)) return <Badge color="#f59e0b">Scelto dal presidente</Badge>;
+    if (sorteggiati.includes(id)) return <Badge color="#f59e0b">Sorteggiato</Badge>;
+    return <Badge color="#f59e0b">Incluso automaticamente</Badge>;
+  }
   const testoPiccolo = { fontSize: 11, color: "#aaa" };
   const pulsante = { padding: "5px 12px", borderRadius: 6, fontSize: 11, fontWeight: 700, cursor: "pointer" };
 
   return (
     <section style={{ background: "#f59e0b08", border: "1.5px solid #f59e0b25", borderRadius: 14, overflow: "hidden" }}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)}
+      <button type="button" aria-expanded={open} onClick={() => setEspanso(!open)}
         style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "transparent", border: 0, color: "#f59e0b", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>
-        <span>📈 AGGIORNAMENTO STIPENDI 01/01 (art. 4.5)</span>
+        <span>📈 {finestraScelta ? "SCELTA RIALZI OBBLIGATORI" : "AGGIORNAMENTO STIPENDI 01/01"} (art. 4.5)</span>
         <span aria-hidden="true">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
@@ -4885,16 +4923,20 @@ function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
               )}
               <div>
                 <h3 style={{ fontSize: 12, color: "#f59e0b", marginBottom: 8 }}>Rialzi obbligatori</h3>
+                <p style={testoPiccolo}>
+                  Le scelte si salvano dal 31 dicembre alle 08:00 al 1° gennaio alle 08:00, ora italiana.
+                  Alla scadenza il sito sorteggia i posti rimasti.
+                </p>
                 {rialziApplicati.map(p => (
                   <div key={p.giocatore_id} style={{ padding: "6px 0", borderBottom: "1px solid #ffffff08", fontSize: 12 }}>
                     <b>{p.nome}</b> · Q {p.quot_prima} → {p.quot_dopo} · {Number(p.nuovo_stip).toFixed(2)}M
-                    {" "}<Badge color="#10b981">Applicato</Badge>
+                    {" "}{esitoRialzo(p.giocatore_id)}{" "}<Badge color="#10b981">Applicato</Badge>
                   </div>
                 ))}
                 {rialzi.map(p => (
                   <div key={p.id} style={{ padding: "6px 0", borderBottom: "1px solid #ffffff08", fontSize: 12 }}>
                     <b>{p.nome}</b> · Q {p.quot} → {p.quot_reale} · {Number(p.stipendio_nuovo).toFixed(2)}M
-                    {" "}<Badge color="#f59e0b">{dati.aperto ? "In attesa del cron" : "Sospeso"}</Badge>
+                    {" "}{esitoRialzo(p.id)}
                   </div>
                 ))}
                 {!rialzi.length && !rialziInSospeso.length && !rialziApplicati.length && (
@@ -4902,20 +4944,21 @@ function AggiornamentoStipendiSection({ team, isAdmin, mySquadra, onRefresh }) {
                 )}
                 {rialziInSospeso.length > 0 && (
                   <div style={{ marginTop: 8, padding: "8px 10px", border: "1px solid #f59e0b35", borderRadius: 9 }}>
-                    <p style={{ ...testoPiccolo, color: "#fbbf24" }}>
-                      Pari merito · il presidente sceglie {rialziInSospeso[0].posti_liberi} su {rialziInSospeso.length}.
+                    <p aria-live="polite" style={{ ...testoPiccolo, color: "#fbbf24" }}>
+                      Pari merito · {selezionati}/{posti} scelte salvate.
+                      {dati.raggiuntaApertura && " Selezioni chiuse. Sorteggio in corso."}
                     </p>
-                    {rialziInSospeso.map(p => (
-                      <div key={p.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "5px 0", fontSize: 12 }}>
-                        <span><b>{p.nome}</b> · Q {p.quot} → {p.quot_reale}</span>
-                        {dati.aperto && (
-                          <button type="button" disabled={saving !== null} onClick={() => decidi(p, true)}
-                            style={{ ...pulsante, background: "#f59e0b25", color: "#fbbf24", border: 0 }}>
-                            Scegli
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                    {rialziInSospeso.map(p => {
+                      const selezionato = preferiti.includes(p.id);
+                      return (
+                        <label key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 0", fontSize: 12 }}>
+                          <input type="checkbox" checked={selezionato}
+                            disabled={!sceltaAperta || saving !== null || (!selezionato && selezionati >= posti)}
+                            onChange={event => scegliRialzo(p, event.target.checked)} style={{ accentColor: "#f59e0b" }} />
+                          <span><b>{p.nome}</b> · Q {p.quot} → {p.quot_reale} · {Number(p.stipendio_nuovo).toFixed(2)}M</span>
+                        </label>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -5197,6 +5240,23 @@ const FINANZE_TABS = [
 
 function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0, salaryCapLimite = 75, salaryCapSforato, scEsenteGiuLug, giorniSCNeg, contrattiScadenza: contrattiScadenzaProp, rosaPlayers, pagandoStipendi, handlePagaStipendi, isAdmin, mySquadra, onRefresh, onBilancioChange }) {
   const [finTab, setFinTab] = useState('home');
+  const [oraItaliana, setOraItaliana] = useState(() => orologioStipendi.format(new Date()));
+  const [rialziSalvati, setRialziSalvati] = useState(null);
+
+  useEffect(() => {
+    if (finTab !== 'stipendi') return;
+    const aggiorna = () => setOraItaliana(orologioStipendi.format(new Date()));
+    aggiorna();
+    const timer = setInterval(aggiorna, 1000);
+    return () => clearInterval(timer);
+  }, [finTab]);
+
+  const mese = Number(oraItaliana.slice(5, 7));
+  const giorno = Number(oraItaliana.slice(8, 10));
+  const ore = Number(oraItaliana.slice(11, 13));
+  const vigiliaRialzi = mese === 12 && giorno === 31;
+  const finestraScelta = (vigiliaRialzi && ore >= 8) || (mese === 1 && giorno === 1 && ore < 8);
+  const mostraAggiornamento = (isAdmin || mySquadra === team.name) && (vigiliaRialzi || mese <= 5);
   const [showFasceTassa, setShowFasceTassa] = useState(false);
   const [showStipendiDettaglio, setShowStipendiDettaglio] = useState(false);
   const [showBiennioDettaglio, setShowBiennioDettaglio] = useState(false);
@@ -5696,10 +5756,15 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
       )}
 
       {/* ── 7. AGGIORNAMENTO STIPENDI 01/01 (art. 4.5) ── */}
-      {finestraSimulazioneStipendi() ? (
-        <SimulazioneStipendiGennaio key={team.name} squadra={team.name} rosaPlayers={rosaPlayers} totaleStipendi={salaryCapUsato} onRefresh={onRefresh} />
-      ) : (
-        <AggiornamentoStipendiSection key={team.name} team={team} isAdmin={isAdmin} mySquadra={mySquadra} onRefresh={onRefresh} />
+      {mostraAggiornamento && (
+        <AggiornamentoStipendiSection key={team.name} team={team} finestraScelta={finestraScelta}
+          apertoInizialmente={finestraScelta || (mese === 1 && giorno === 1)}
+          onRialziSalvati={setRialziSalvati} onRefresh={onRefresh} />
+      )}
+      {mese === 12 && (
+        <SimulazioneStipendiGennaio key={team.name} squadra={team.name} rosaPlayers={rosaPlayers}
+          totaleStipendi={salaryCapUsato} onRefresh={onRefresh}
+          rialziUfficiali={mostraAggiornamento && finestraScelta ? rialziSalvati ?? EMPTY_ROWS : null} />
       )}
 
       {/* ── 8. CESSIONE O SVINCOLO DOPO IL RIBASSO ── */}
@@ -7826,6 +7891,7 @@ function PresidentePage({ team, onBack, isAdmin, mySquadra }) {
 
             {tab === "finanze" && (
               <FinanzeTab
+                key={team.name}
                 team={{ ...team, bilancio: bilancioLive }}
                 salaryCapUsato={salaryCapUsato}
                 salaryCapRosa={salaryCapRosa}
