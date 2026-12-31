@@ -2158,6 +2158,8 @@ export function subscribeClassifica(callback) {
 
 // ─── SVINCOLI ────────────────────────────────────────────────────────────────
 
+export const LIMITE_SVINCOLI_STRAORDINARI_INVERNALI = 3;
+
 export async function getSvincoli(squadra, { throwOnError = false } = {}) {
   const q = supabase.from('svincoli').select('*').order('data_svincolo', { ascending: false });
   if (squadra) q.eq('squadra', squadra);
@@ -2195,7 +2197,7 @@ function _conteggiaSvincoliDaStorico(svincoli = []) {
   // ad ogni apertura della pagina) cancellerebbe silenziosamente l'accordo.
   const periodoDi = s => {
     if (s.periodo_override === 'estivo' || s.periodo_override === 'invernale') return s.periodo_override;
-    const m = new Date(s.data_svincolo).getMonth() + 1;
+    const m = Number(String(s.data_svincolo).slice(5, 7));
     if ([6, 7, 8, 9].includes(m)) return 'estivo';
     if ([1, 2].includes(m)) return 'invernale';
     return null;
@@ -2487,12 +2489,13 @@ function _contaMensilitaResidueDaPagare(date = new Date()) {
 
 export async function eseguiSvincolo({ squadra, player, tipo, estero = false, bilancioAttuale }) {
   const oggi = new Date();
-  const oggiStr = oggi.toISOString().slice(0, 10);
+  const oggiStr = _formatDataLocale(oggi);
 
   // Gli svincoli straordinari "estero" sono un caso a parte: sempre possibili
   // (non solo durante le finestre di mercato) e senza vincolo dei 30 giorni
   // dall'acquisto, validi quindi per qualsiasi giocatore in qualsiasi momento.
-  const isStraordinarioEstero = (tipo === 'straordinario' || tipo === 'straordinario_u21') && estero;
+  const isStraordinario = tipo === 'straordinario' || tipo === 'straordinario_u21';
+  const isStraordinarioEstero = isStraordinario && estero;
 
   if (isStraordinarioEstero && !player.fuori_lista) {
     throw new Error(`${player.nome} non ha il badge "fuori rosa": lo svincolo estero è consentito solo per giocatori trasferiti all'estero e segnati fuori lista.`);
@@ -2507,7 +2510,7 @@ export async function eseguiSvincolo({ squadra, player, tipo, estero = false, bi
   }
 
   const periodoStraordinari = _getPeriodoStraordinariSvincoli(oggi);
-  if (!isStraordinarioEstero && (tipo === 'straordinario' || tipo === 'straordinario_u21') && !periodoStraordinari) {
+  if (!isStraordinarioEstero && isStraordinario && !periodoStraordinari) {
     throw new Error('Gli svincoli straordinari sono consentiti solo durante il mercato estivo (01/06-15/09, con giugno/luglio bloccati per gli svincoli) o invernale (01/01-15/02).');
   }
 
@@ -2521,6 +2524,10 @@ export async function eseguiSvincolo({ squadra, player, tipo, estero = false, bi
   }
 
   const contatoriPre = await getStagioneSvincoli(squadra);
+  if (isStraordinario && !estero && periodoStraordinari === 'invernale'
+      && Number(contatoriPre?.count_straord_invernali || 0) >= LIMITE_SVINCOLI_STRAORDINARI_INVERNALI) {
+    throw new Error(`Esauriti gli svincoli straordinari invernali non esteri (limite ${LIMITE_SVINCOLI_STRAORDINARI_INVERNALI}).`);
+  }
   const totalePre = Number(contatoriPre?.count_totale || 0);
 
   // ── Calcola costi/indennizzi ──────────────────────────────────────────────

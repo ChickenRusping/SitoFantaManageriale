@@ -306,7 +306,7 @@ import { supabase, REALTIME_SAFE_MODE, signIn, signOut, toggleFPFEsclusione, get
   applicaTassaATutti, annullaTassaATutti, ripulisciAnomalieTasse, ripulisciStoricoTassePrimaDi, applicaStipendioATutti, annullaStipendiATutti, annullaEntrateStadioATutti, getModalitaTassazione, setModalitaTassazione, getControlRoomStatus, aggiornaBudgetExtraSquadra,
   // Extra Control Room
   updateProfile, uploadAvatar,
-  getMercatoOverride, setMercatoOverride, getTrasferimentiDifferiti, getPassaggiNelPeriodo,
+  getMercatoOverride, setMercatoOverride, getTrasferimentiDifferiti, getPassaggiNelPeriodo, LIMITE_SVINCOLI_STRAORDINARI_INVERNALI,
   applicaMulteFPFTutte, applicaPremiCampionato,
   // Database Fanta import + Rivalità lock
   importDatabaseFanta, getRivalitaLock, setRivalitaLock,
@@ -3467,7 +3467,9 @@ function RosaVivaiTab({ team, isAdmin, mySquadra, onRefresh }) {
     if (tipo==='straordinario'||tipo==='straordinario_u21') {
       if (!isStraordEstero && !periodoStraord) w.push({tipo:'error',testo:'Straordinari consentiti solo nel mercato estivo (01/06-15/09) o invernale (01/01-15/02)'});
       if (!estero&&periodoStraord==='estivo'&&contatori.count_straord_estivi>=5) w.push({tipo:'error',testo:'Esauriti straord. estivi (5/5)'});
-      if (!estero&&periodoStraord==='invernale'&&contatori.count_straord_invernali>=4) w.push({tipo:'error',testo:'Esauriti straord. invernali (4/4)'});
+      if (!estero && periodoStraord === 'invernale' && contatori.count_straord_invernali >= LIMITE_SVINCOLI_STRAORDINARI_INVERNALI) {
+        w.push({tipo:'error',testo:`Esauriti straord. invernali (limite ${LIMITE_SVINCOLI_STRAORDINARI_INVERNALI})`});
+      }
     }
     if (isStraordEstero && !player.fuori_lista) w.push({tipo:'error',testo:'Svincolo estero non consentito: il giocatore non ha il badge "fuori rosa"'});
     if (!estero&&tipo!=='straordinario_u21_nc'&&contatori.count_totale>=14) w.push({tipo:'warning',testo:'⚠️ Oltre 14 svincoli: penale +2M'});
@@ -3578,7 +3580,7 @@ ${pe>0?`⚠️ Penale extra +${pe}M
   const periodoStraordCorrente = getPeriodoStraordinariSvincoli(oggi);
   const isEstate = periodoStraordCorrente === 'estivo';
   const usatiStraord = isEstate?(contatori?.count_straord_estivi||0):(contatori?.count_straord_invernali||0);
-  const maxStraord = isEstate?5:4;
+  const maxStraord = isEstate ? 5 : LIMITE_SVINCOLI_STRAORDINARI_INVERNALI;
   const isU21P = popup?.player?.anni>0&&popup?.player?.anni<=21;
   const tipoOptions = [
     {val:'ordinario',label:'Ordinario',desc:'Penale + mesi fino a giu'},
@@ -15685,7 +15687,9 @@ function AdminControlRoomPage({ teams }) {
                               <td style={{ padding: '8px 10px', fontWeight: 900, color, fontFamily: "'Bebas Neue',sans-serif", fontSize: 16 }}>{tot}<span style={{ fontSize: 10, color: '#444' }}>/14</span></td>
                               <td style={{ padding: '8px 10px', color: '#888' }}>{d.count_ordinari || 0}</td>
                               <td style={{ padding: '8px 10px', color: '#888' }}>{d.count_straord_estivi || 0}</td>
-                              <td style={{ padding: '8px 10px', color: '#888' }}>{d.count_straord_invernali || 0}</td>
+                              <td style={{ padding: '8px 10px', color: (d.count_straord_invernali || 0) >= LIMITE_SVINCOLI_STRAORDINARI_INVERNALI ? '#fca5a5' : '#888' }}>
+                                {d.count_straord_invernali || 0}/{LIMITE_SVINCOLI_STRAORDINARI_INVERNALI}
+                              </td>
                               <td style={{ padding: '8px 10px', color: '#666' }} title="Non incide sul totale/quota (art. 6.1 aggiornato)">{d.count_estero || 0}</td>
                               <td style={{ padding: '8px 10px', color: '#666' }} title="Straord. U21 gratuito — non incide sul totale/quota">{d.count_u21_nc || 0}</td>
                               <td style={{ padding: '8px 10px' }}>
