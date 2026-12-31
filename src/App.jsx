@@ -4619,51 +4619,163 @@ function finestreStipendiGennaio(oraItaliana) {
   };
 }
 
-function TabellaStipendiGennaio({ titolo, giocatori, ribasso, accordiInUscita, azioni, nota }) {
+function valoriGiocatoreStipendi(p, ribasso) {
+  const aggiornabile = !ribasso || p.ribassoConsentito;
+  const importi = [
+    p.stipPrima != null && importoStipendi(Math.round(p.stipPrima * 100)),
+    aggiornabile && importoStipendi(Math.round(p.stipNuovo * 100)),
+  ].filter(Boolean);
+  return {
+    quotazione: `${p.quot} → ${p.quot_reale}`,
+    stipendio: importi.join(" → "),
+    variazione: p.stipPrima != null && aggiornabile ? variazioneStipendi(differenzaStipendio(p)) : "—",
+  };
+}
+
+function NoteGiocatoreStipendi({ giocatore: p, ribasso, accordo }) {
+  return (
+    <>
+      <TrasferimentoAccordatoBadge accordo={accordo} compact />
+      {p.daScegliere && <span style={{ ...stileNotaStipendi, color: "#f59e0b", display: "block" }}>A pari merito</span>}
+      {ribasso && p.obbligoCessione && (
+        <span style={{ ...stileNotaStipendi, color: "#f59e0b", display: "block" }}>Da cedere o svincolare {TERMINE_CESSIONE_RIBASSO}</span>
+      )}
+      {ribasso && p.anni >= 31 && <span style={{ ...stileNotaStipendi, display: "block" }}>Nessun obbligo successivo</span>}
+    </>
+  );
+}
+
+function SchedaGiocatoreStipendi({ giocatore: p, titolo, ribasso, accordo, azioni, saving, erroreScelta, onClose }) {
+  const dialogRef = useRef(null);
+  useLockBodyScroll(true);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const valori = valoriGiocatoreStipendi(p, ribasso);
+
+  return (
+    <dialog ref={dialogRef} className="scheda-giocatore-stipendi" aria-labelledby="titolo-giocatore-stipendi"
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      style={{ position: "fixed", inset: "auto 0 0", width: "100%", maxWidth: "100%", margin: 0, border: 0,
+        borderRadius: "20px 20px 0 0", padding: 0, maxHeight: "85vh", overflowY: "auto",
+        background: "#1a1d26", color: "#f0f0f0", boxShadow: "0 -8px 32px #00000099" }}>
+      <style>{".scheda-giocatore-stipendi::backdrop { background: rgba(0,0,0,0.55); }"}</style>
+      <div style={{ padding: "10px 16px calc(18px + env(safe-area-inset-bottom, 0px))", minWidth: 0, overflowWrap: "anywhere" }}>
+        <div aria-hidden="true" style={{ width: 36, height: 4, borderRadius: 99, background: "#ffffff20", margin: "0 auto 8px" }} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <div style={{ minWidth: 0 }}>
+            <h4 id="titolo-giocatore-stipendi" style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>{p.nome}</h4>
+            <div style={stileNotaStipendi}>{titolo}{p.anni != null && ` · ${p.anni} anni`}</div>
+          </div>
+          <button type="button" aria-label="Chiudi dettaglio giocatore" autoFocus onClick={onClose}
+            style={{ ...stilePulsanteStipendi, minWidth: 44, minHeight: 44, flexShrink: 0 }}>
+            <IconClose size={16} />
+          </button>
+        </div>
+        <NoteGiocatoreStipendi giocatore={p} ribasso={ribasso} accordo={accordo} />
+        <dl style={{ display: "grid", gap: 6, margin: "12px 0", padding: "8px 10px", background: "#ffffff06", borderRadius: 10 }}>
+          {[
+            ["Quotazione", valori.quotazione],
+            ["Stipendio annuo", valori.stipendio],
+            ["Variazione annua", valori.variazione],
+          ].map(([label, valore]) => (
+            <div key={label} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "2px 8px", fontSize: 13 }}>
+              <dt style={{ color: "#aaa" }}>{label}</dt>
+              <dd style={{ margin: 0, fontWeight: 800 }}>{valore}</dd>
+            </div>
+          ))}
+        </dl>
+        {erroreScelta?.id === p.id && <p role="alert" style={{ ...stileNotaStipendi, color: "#fca5a5" }}>{erroreScelta.testo}</p>}
+        {saving && <p role="status" style={stileNotaStipendi}>Salvataggio in corso…</p>}
+        {azioni(p)}
+      </div>
+    </dialog>
+  );
+}
+
+function ElencoGiocatoriStipendi({ giocatori, titolo, ribasso, accordiInUscita, azioni, statoRiga, saving, erroreScelta, colore }) {
+  const [giocatoreId, setGiocatoreId] = useState(null);
+  const giocatore = giocatori.find(p => p.id === giocatoreId);
+  return (
+    <>
+      <ul aria-label={titolo} style={{ listStyle: "none", padding: 0, margin: 0, minWidth: 0 }}>
+        {giocatori.map(p => {
+          const stato = statoRiga(p);
+          const variazione = valoriGiocatoreStipendi(p, ribasso).variazione;
+          return (
+            <li key={p.id} style={{ borderTop: "1px solid #ffffff12" }}>
+              <button type="button" aria-haspopup="dialog" onClick={() => setGiocatoreId(p.id)}
+                style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto 14px", alignItems: "center", gap: 8,
+                  width: "100%", padding: "9px 0", minHeight: 48, border: 0, background: "transparent", color: "#f0f0f0",
+                  textAlign: "left", overflowWrap: "anywhere" }}>
+                <span style={{ minWidth: 0 }}>
+                  <strong style={{ fontSize: 14 }}>{p.nome}</strong>
+                  {stato && <span style={{ ...stileNotaStipendi, display: "block" }}>{stato}</span>}
+                </span>
+                {variazione !== "—" && <span style={{ color: colore, fontSize: 12, fontWeight: 800, whiteSpace: "nowrap" }}>{variazione}</span>}
+                <span aria-hidden="true" style={{ gridColumn: 3, display: "flex", color: "#aaa" }}><IconChevronRight size={14} /></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {giocatore && (
+        <SchedaGiocatoreStipendi giocatore={giocatore} titolo={titolo} ribasso={ribasso}
+          accordo={accordiInUscita.get(giocatore.id)} azioni={azioni} saving={saving} erroreScelta={erroreScelta}
+          onClose={() => setGiocatoreId(null)} />
+      )}
+    </>
+  );
+}
+
+function TabellaStipendiGennaio({ titolo, giocatori, ribasso, accordiInUscita, azioni, nota, isDesktop, statoRiga, saving, erroreScelta }) {
   const colore = ribasso ? "#10b981" : "#f59e0b";
   return (
-    <div>
+    <div style={{ minWidth: 0 }}>
       <h3 style={{ fontSize: 12, color: colore, marginBottom: 6 }}>{titolo}</h3>
       {nota && <p style={{ ...stileNotaStipendi, marginBottom: 6 }}>{nota}</p>}
-      {giocatori.length ? (
-        <div className="table-scroll">
-          <table aria-label={titolo} style={{ width: "100%", fontSize: 12, textAlign: "left" }}>
-            <thead style={{ color: "#aaa" }}>
-              <tr>
-                {["Giocatore", "Stato e azioni", "Quotazione", "Stipendio annuo", "Variazione"].map(label => (
-                  <th key={label} scope="col" style={{ padding: "6px 8px" }}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {giocatori.map(p => (
-                <tr key={p.id} style={{ borderTop: "1px solid #ffffff12" }}>
-                  <th scope="row" style={{ padding: "7px 8px" }}>
-                    {p.nome} {p.anni != null && <span style={stileNotaStipendi}>{p.anni} anni</span>}
-                    <TrasferimentoAccordatoBadge accordo={accordiInUscita.get(p.id)} compact />
-                    {p.daScegliere && <span style={{ ...stileNotaStipendi, color: "#f59e0b", display: "block" }}>A pari merito</span>}
-                    {ribasso && p.obbligoCessione && (
-                      <span style={{ ...stileNotaStipendi, color: "#f59e0b", display: "block" }}>Da cedere o svincolare {TERMINE_CESSIONE_RIBASSO}</span>
-                    )}
-                    {ribasso && p.anni >= 31 && <span style={{ ...stileNotaStipendi, display: "block" }}>Nessun obbligo successivo</span>}
-                  </th>
-                  <td style={{ padding: "7px 8px" }}>{azioni(p)}</td>
-                  <td style={{ padding: "7px 8px", whiteSpace: "nowrap" }}>{p.quot} → {p.quot_reale}</td>
-                  <td style={{ padding: "7px 8px", whiteSpace: "nowrap" }}>
-                    {p.stipPrima != null && importoStipendi(Math.round(p.stipPrima * 100))}
-                    {(!ribasso || p.ribassoConsentito) && (
-                      <>{p.stipPrima != null && " → "}{importoStipendi(Math.round(p.stipNuovo * 100))}</>
-                    )}
-                  </td>
-                  <td style={{ padding: "7px 8px", whiteSpace: "nowrap" }}>
-                    {p.stipPrima != null && (!ribasso || p.ribassoConsentito) ? variazioneStipendi(differenzaStipendio(p)) : "—"}
-                  </td>
+      {!giocatori.length ? <p style={stileNotaStipendi}>{ribasso ? "Nessun ribasso disponibile." : "Nessun rialzo previsto."}</p>
+        : isDesktop ? (
+          <div className="table-scroll">
+            <table aria-label={titolo} style={{ width: "100%", fontSize: 12, textAlign: "left" }}>
+              <thead style={{ color: "#aaa" }}>
+                <tr>
+                  {["Giocatore", "Stato e azioni", "Quotazione", "Stipendio annuo", "Variazione"].map(label => (
+                    <th key={label} scope="col" style={{ padding: "6px 8px" }}>{label}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : <p style={stileNotaStipendi}>{ribasso ? "Nessun ribasso disponibile." : "Nessun rialzo previsto."}</p>}
+              </thead>
+              <tbody>
+                {giocatori.map(p => {
+                  const valori = valoriGiocatoreStipendi(p, ribasso);
+                  return (
+                    <tr key={p.id} style={{ borderTop: "1px solid #ffffff12" }}>
+                      <th scope="row" style={{ padding: "7px 8px" }}>
+                        {p.nome} {p.anni != null && <span style={stileNotaStipendi}>{p.anni} anni</span>}
+                        <NoteGiocatoreStipendi giocatore={p} ribasso={ribasso} accordo={accordiInUscita.get(p.id)} />
+                      </th>
+                      <td style={{ padding: "7px 8px" }}>{azioni(p)}</td>
+                      <td style={{ padding: "7px 8px", whiteSpace: "nowrap" }}>{valori.quotazione}</td>
+                      <td style={{ padding: "7px 8px", whiteSpace: "nowrap" }}>{valori.stipendio}</td>
+                      <td style={{ padding: "7px 8px", whiteSpace: "nowrap" }}>{valori.variazione}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <ElencoGiocatoriStipendi giocatori={giocatori} titolo={titolo} ribasso={ribasso} accordiInUscita={accordiInUscita}
+            azioni={azioni} statoRiga={statoRiga} saving={saving} erroreScelta={erroreScelta} colore={colore} />
+        )}
     </div>
   );
 }
@@ -4692,7 +4804,7 @@ function RiepilogoSimulazioneStipendi({ rosaPlayers, totaleStipendi, rialzi, ria
   return (
     <div style={{ background: "#ffffff06", borderRadius: 10, padding: "10px 12px" }}>
       <h3 style={{ fontSize: 12, marginBottom: 6 }}>Simulazione del monte stipendi · prima dei trasferimenti</h3>
-      <div aria-live="polite" aria-atomic="true" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, fontSize: 12 }}>
+      <div aria-live="polite" aria-atomic="true" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10, fontSize: 12 }}>
         <div>
           <span style={stileNotaStipendi}>Annuale </span>
           <b style={{ color: "#f59e0b" }}>{intervallo(attuale + nettoMin, attuale + nettoMax, importoStipendi)}</b>
@@ -4715,11 +4827,11 @@ function RiepilogoSimulazioneStipendi({ rosaPlayers, totaleStipendi, rialzi, ria
   );
 }
 
-function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecidere, finestre, onRefresh }) {
+function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecidere, finestre, isDesktop, onRefresh }) {
   const [espanso, setEspanso] = useState(null);
   const [prove, setProve] = useState({ rialzi: [], ribassi: [] });
   const [saving, setSaving] = useState(false);
-  const [erroreScelta, setErroreScelta] = useState("");
+  const [erroreScelta, setErroreScelta] = useState(null);
   const open = espanso ?? finestre.simulazione;
   const caricaUfficiale = open && puoDecidere && (finestre.finestraRialzi || !finestre.dicembre);
   const simula = finestre.simulazione;
@@ -4813,14 +4925,14 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
     });
   }
 
-  async function salvaScelta(operazione) {
+  async function salvaScelta(id, operazione) {
     if (saving) return;
     setSaving(true);
-    setErroreScelta("");
+    setErroreScelta(null);
     try {
       await operazione();
     } catch (e) {
-      setErroreScelta(e.message);
+      setErroreScelta({ id, testo: e.message });
     } finally {
       await ricarica();
       setSaving(false);
@@ -4830,7 +4942,7 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
   function decidiRibasso(p, applica) {
     if (!scegliRibassi) return;
     if (applica && !window.confirm(`Ridurre ${p.nome} a Q${p.quot_reale} (stip. ${importoStipendi(Math.round(p.stipNuovo * 100))})?`)) return;
-    salvaScelta(async () => {
+    salvaScelta(p.id, async () => {
       const risultato = await decidiStipendioGennaio(squadra, p.id, 'ribasso', applica);
       cambiaProva('ribassi', p.id, false);
       if (risultato.ridotto) aggiornaRosa();
@@ -4838,27 +4950,49 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
     });
   }
 
+  function esitoRialzo(p) {
+    if (preferiti.has(p.id)) return scegliRialzi ? "Scelta salvata" : "Scelto dal presidente";
+    if (sorteggiati.has(p.id)) return "Sorteggiato";
+    if (p.daScegliere) {
+      if (simulaRialzi && idRialziScelti.has(p.id)) return "Simulato";
+      return scegliRialzi || simulaRialzi ? "A pari merito" : "In attesa di sorteggio";
+    }
+    return "Incluso automaticamente";
+  }
+
+  function statoRibasso(p) {
+    if (!p.ribassoConsentito) return "Vietato fino a 21 anni";
+    if (idRibassiScelti.has(p.id)) return "Simulato";
+    return p.daScegliere ? "A pari merito" : null;
+  }
+
+  const stileScelta = {
+    display: "inline-flex", gap: 6, alignItems: "center", whiteSpace: "nowrap",
+    ...(!isDesktop && {
+      display: "flex", gap: 10, padding: "8px 10px", minHeight: 44, fontSize: 14,
+      borderRadius: 8, border: "1px solid #ffffff25", background: "#ffffff08", whiteSpace: "normal",
+    }),
+  };
+  const stileControllo = isDesktop ? undefined : { width: 20, height: 20, margin: 0, flexShrink: 0 };
+
   function azioniRialzo(p) {
     if (p.daScegliere && (scegliRialzi || simulaRialzi)) {
       const selezionato = idRialziScelti.has(p.id);
       const label = scegliRialzi ? (selezionato ? "Scelta salvata" : "Seleziona") : "Simula";
       return (
-        <label style={{ display: "inline-flex", gap: 6, alignItems: "center", whiteSpace: "nowrap" }}>
+        <label style={stileScelta}>
           <input type="checkbox" aria-label={`${label} rialzo per ${p.nome}`} checked={selezionato}
-            disabled={saving || (!selezionato && postiResidui === 0)} style={{ accentColor: "#f59e0b" }}
+            disabled={saving || (!selezionato && postiResidui === 0)} style={{ ...stileControllo, accentColor: "#f59e0b" }}
             onChange={event => {
               const attiva = event.target.checked;
-              if (scegliRialzi) salvaScelta(() => preselezionaRialzoGennaio(squadra, p.id, attiva));
+              if (scegliRialzi) salvaScelta(p.id, () => preselezionaRialzoGennaio(squadra, p.id, attiva));
               else cambiaProva('rialzi', p.id, attiva);
             }} />
           {label}
         </label>
       );
     }
-    const esito = preferiti.has(p.id) ? "Scelto dal presidente"
-      : sorteggiati.has(p.id) ? "Sorteggiato"
-      : p.daScegliere ? "In attesa di sorteggio" : "Incluso automaticamente";
-    return <><Badge color="#f59e0b">{esito}</Badge>{p.applicato && <> <Badge color="#10b981">Applicato</Badge></>}</>;
+    return <><Badge color="#f59e0b">{esitoRialzo(p)}</Badge>{p.applicato && <> <Badge color="#10b981">Applicato</Badge></>}</>;
   }
 
   function azioniRibasso(p) {
@@ -4866,22 +5000,24 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
     if (!simula && !scegliRibassi) return <span style={stileNotaStipendi}>Finestra chiusa</span>;
     const selezionato = idRibassiScelti.has(p.id);
     return (
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+      <div style={isDesktop ? { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 } : { display: "grid", gap: 8 }}>
         {simula && (
-          <label style={{ display: "inline-flex", gap: 6, alignItems: "center", whiteSpace: "nowrap" }}>
+          <label style={stileScelta}>
             <input type="checkbox" aria-label={`Simula ribasso per ${p.nome}`} checked={selezionato}
               disabled={p.daScegliere && !selezionato && pariProvati.length >= postiRibassi}
-              onChange={event => cambiaProva('ribassi', p.id, event.target.checked)} style={{ accentColor: "#10b981" }} />
+              onChange={event => cambiaProva('ribassi', p.id, event.target.checked)} style={{ ...stileControllo, accentColor: "#10b981" }} />
             Simula
           </label>
         )}
         {scegliRibassi && (
           <>
             <button type="button" aria-label={`Applica ribasso per ${p.nome}`} disabled={saving} onClick={() => decidiRibasso(p, true)}
-              style={{ ...stilePulsanteStipendi, color: "#10b981", background: "#10b98122" }}>Applica</button>
+              style={{ ...stilePulsanteStipendi, color: "#10b981", background: "#10b98122", ...(!isDesktop && { fontSize: 14, minHeight: 44 }) }}>
+              {isDesktop ? "Applica" : "Applica ribasso"}
+            </button>
             {!p.daScegliere && (
               <button type="button" aria-label={`Rinuncia al ribasso per ${p.nome}`} disabled={saving} onClick={() => decidiRibasso(p, false)}
-                style={stilePulsanteStipendi}>Non ridurre</button>
+                style={isDesktop ? stilePulsanteStipendi : { ...stilePulsanteStipendi, fontSize: 14, minHeight: 44 }}>Non ridurre</button>
             )}
           </>
         )}
@@ -4903,14 +5039,14 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
         <span aria-hidden="true">{open ? "▲" : "▼"}</span>
       </button>
       {open && (
-        <div style={{ padding: "0 16px 16px", display: "grid", gap: 12 }}>
+        <div style={{ padding: "0 16px 16px", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           {errore ? (
             <p role="alert" style={stileNotaStipendi}>Impossibile caricare le scelte degli stipendi. <button type="button" onClick={ricarica}>Riprova</button></p>
           ) : caricaUfficiale && !dati ? (
             <p role="status" style={stileNotaStipendi}>Caricamento stipendi…</p>
           ) : (
             <>
-              {erroreScelta && <p role="alert" style={{ ...stileNotaStipendi, color: "#fca5a5" }}>{erroreScelta}</p>}
+              {erroreScelta && <p role="alert" style={{ ...stileNotaStipendi, color: "#fca5a5" }}>{erroreScelta.testo}</p>}
               {attese.length > 0 && <p role="status" style={stileNotaStipendi}>Applicazione dei rialzi e scelte dei ribassi in attesa di {attese.join(" e ")}.</p>}
               {simula && (
                 <>
@@ -4926,6 +5062,7 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
                 </>
               )}
               <TabellaStipendiGennaio titolo="Rialzi obbligatori" giocatori={rialziDaMostrare} accordiInUscita={accordiInUscita} azioni={azioniRialzo}
+                isDesktop={isDesktop} statoRiga={p => p.applicato ? "Applicato" : esitoRialzo(p)} saving={saving} erroreScelta={erroreScelta}
                 nota={scegliRialzi && postiRialzi > 0
                   ? `${rialziScelti.length}/${postiRialzi} scelte salvate. La finestra chiude il 1° gennaio alle 08:00. I posti rimasti vengono sorteggiati.`
                   : simula && finestre.primaDeiRialzi
@@ -4933,6 +5070,7 @@ function StipendiGennaioSection({ squadra, rosaPlayers, totaleStipendi, puoDecid
                     : undefined} />
               {mostraRibassi && (
                 <TabellaStipendiGennaio titolo="Ribassi facoltativi" giocatori={ribassi} ribasso accordiInUscita={accordiInUscita} azioni={azioniRibasso}
+                  isDesktop={isDesktop} statoRiga={statoRibasso} saving={saving} erroreScelta={erroreScelta}
                   nota={`Scelte dal 1° gennaio alle 08:00 al 5 gennaio alle 20:00.${postiRibassi > 0 ? ` A pari merito puoi scegliere fino a ${postiRibassi}.` : ""}`} />
               )}
             </>
@@ -5695,7 +5833,7 @@ function FinanzeTab({ team, salaryCapUsato, salaryCapRosa = 0, scAllenatore = 0,
       {/* ── 7. AGGIORNAMENTO STIPENDI 01/01 (art. 4.5) ── */}
       {mostraStipendiGennaio && (
         <StipendiGennaioSection squadra={team.name} rosaPlayers={rosaPlayers} totaleStipendi={salaryCapUsato}
-          puoDecidere={puoAggiornareStipendi} finestre={finestreStipendi} onRefresh={onRefresh} />
+          puoDecidere={puoAggiornareStipendi} finestre={finestreStipendi} isDesktop={isDesktop} onRefresh={onRefresh} />
       )}
 
       {/* ── 8. CESSIONE O SVINCOLO DOPO IL RIBASSO ── */}
